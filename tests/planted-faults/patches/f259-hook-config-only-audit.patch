@@ -1,7 +1,7 @@
 diff --git a/.githooks/pre-commit b/.githooks/pre-commit
 --- a/.githooks/pre-commit
 +++ b/.githooks/pre-commit
-@@ -191,10 +191,7 @@ check_types() {
+@@ -214,10 +214,7 @@
  }
  
  check_fallow() {
@@ -10,6 +10,6 @@ diff --git a/.githooks/pre-commit b/.githooks/pre-commit
 -    '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
 -    'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
 +  if [ -n "$(staged '*.ts' '*.mts' '*.cts' '*.mjs' | tr -d '\0')" ]; then
-     bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || {
+     sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
+       bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || {
        echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
-       exit 1

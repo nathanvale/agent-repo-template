@@ -100,13 +100,34 @@ if [ -n "$lock" ]; then
   rm "$lock"
 fi
 [ "$name" != format ] || printf "%s" "$FORMATTED" > ${sourcePath}
-if [ -n "\${HANG:-}" ] && [ "$name" != format ]; then
-  sleep 300 &
+hangs=
+case "$name \${HANG:-}" in
+  "format format") hangs=1 ;;
+  *" format" | "format "*) ;;
+  *" checks") hangs=1 ;;
+esac
+if [ -n "$hangs" ]; then
   echo "pid $$" >> "$STEPS"
-  echo "pid $!" >> "$STEPS"
+  if [ -z "\${NO_PS:-}" ]; then
+    sleep 300 &
+    echo "pid $!" >> "$STEPS"
+  elif [ "$name" = fallow ]; then
+    sleep 8 &
+    echo "pid $!" >> "$STEPS"
+  fi
   echo "hanging $name" >> "$STEPS"
   [ "$(grep -c "^hanging" "$STEPS")" -lt "$SIDE_BY_SIDE" ] || echo "all hanging" >> "$STEPS"
-  wait
+  if [ -n "\${NO_PS:-}" ] && [ "$name" != fallow ]; then
+    await_line "no ps"
+  elif [ -n "\${START_AFTER_LISTING:-}" ] && [ "$name" = lint ]; then
+    await_line "listed"
+    sleep 300 &
+    echo "pid $!" >> "$STEPS"
+    echo "started after listing" >> "$STEPS"
+    wait
+  else
+    wait
+  fi
 fi
 echo "end $name" >> "$STEPS"`;
 
@@ -128,6 +149,30 @@ const gitStub = `if [ "$1" = write-tree ] && [ -n "\${HOLD_LOCK_UNTIL:-}" ]; the
 fi
 exec "$REAL_GIT" "$@"`;
 
+const psStub = `if [ -n "\${NO_PS:-}" ]; then
+  echo "no ps" >> "$STEPS"
+  exit 127
+fi
+listing=$("$REAL_PS" "$@")
+if [ -n "\${START_AFTER_LISTING:-}" ] && ! grep -qx listed "$STEPS"; then
+  echo "listed" >> "$STEPS"
+  tries=0
+  until grep -qx "started after listing" "$STEPS" || [ "$tries" -gt 200 ]; do
+    tries=$((tries + 1))
+    sleep 0.05
+  done
+fi
+printf "%s\\n" "$listing"`;
+
+const namesLikeTheGate = [
+  "check-fallow-gate.ts",
+  "generated-repository/scripts/check-fallow-gate.ts",
+  "bun --no-install scripts/check-fallow-gate.ts --staged.ts",
+  "1 1 check-fallow-gate.ts",
+  "line\n1 1 bun check-fallow-gate.ts",
+  "fallow-gate.pid.ts",
+] as const;
+
 function stagedChange(hook: Hook) {
   const outer = folder("side-by-side-");
   const root = join(outer, "repository");
@@ -140,6 +185,7 @@ function stagedChange(hook: Hook) {
   const step = writeExecutable(outer, "step", stepScript);
   writeExecutable(tools, "bun", bunStub);
   writeExecutable(tools, "git", gitStub);
+  writeExecutable(tools, "ps", psStub);
   mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
   for (const [tool, name] of [
     ["biome", "format"],
@@ -179,6 +225,7 @@ function stagedChange(hook: Hook) {
     FORMATTED: formatted,
     REAL_BUN: process.execPath,
     REAL_GIT: Bun.which("git") ?? "git",
+    REAL_PS: Bun.which("ps") ?? "ps",
     GATE: join(repository, "generated-repository/scripts/check-fallow-gate.ts"),
   };
   return {
@@ -195,11 +242,47 @@ function stagedChange(hook: Hook) {
         processGroup: true,
       }),
     commits: () => git(root, "rev-list", "--count", "HEAD"),
+    stagePartly: (paths: readonly string[]) => {
+      for (const path of paths) {
+        write(root, path, unformatted);
+        git(root, "add", "--", path);
+        write(root, path, "export const value=3;\n");
+      }
+    },
+    signalled: (
+      extra: Readonly<Record<string, string>>,
+      signal: SignalAt["signal"],
+      processGroup = false,
+    ) =>
+      spawnBounded([".githooks/pre-commit"], {
+        cwd: root,
+        env: { ...env, HANG: "checks", ...extra },
+        processGroup,
+        signalAt: { ledger: steps, line: "all hanging", signal },
+      }),
     leftInGitFolder: () =>
       readdirSync(join(root, ".git")).filter((name) =>
         /^(?:pre-commit-index|index\.lock)/.test(name),
       ),
   };
+}
+
+function expectNothingLeft(
+  change: ReturnType<typeof stagedChange>,
+  started: number,
+): void {
+  const pids = change
+    .lines()
+    .filter((line) => line.startsWith("pid "))
+    .map((line) => Number(line.slice("pid ".length)));
+  expect(pids, change.lines().join("\n")).toHaveLength(started);
+  const left = pids.filter(processAlive);
+  for (const pid of left) process.kill(pid, "SIGKILL");
+  expect(left, change.lines().join("\n")).toEqual([]);
+  expect(readdirSync(change.temporary)).toEqual([]);
+  expect(worktrees(change.root)).toHaveLength(1);
+  expect(change.leftInGitFolder()).toEqual([]);
+  expect(existsSync(join(change.root, ".git/worktrees/tree"))).toBe(false);
 }
 
 const refusalOrder = [
@@ -354,25 +437,65 @@ describe.each(hooks)("$hook runs its checks side by side", (hook) => {
     "%s exits %d and leaves no process, temp folder, worktree or index copy when it reaches %s",
     async (signal, exit, _target, processGroup) => {
       const change = stagedChange(hook);
-      const done = await spawnBounded([".githooks/pre-commit"], {
-        cwd: change.root,
-        env: { ...change.env, HANG: "1" },
-        processGroup,
-        signalAt: { ledger: change.steps, line: "all hanging", signal },
-      });
+      const done = await change.signalled({}, signal, processGroup);
       expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(
         exit,
       );
-      const pids = change
-        .lines()
-        .filter((line) => line.startsWith("pid "))
-        .map((line) => Number(line.slice("pid ".length)));
-      expect(pids).toHaveLength(2 * hook.sideBySide.length);
-      expect(pids.filter(processAlive)).toEqual([]);
-      expect(readdirSync(change.temporary)).toEqual([]);
-      expect(worktrees(change.root)).toHaveLength(1);
-      expect(change.leftInGitFolder()).toEqual([]);
-      expect(existsSync(join(change.root, ".git/worktrees/tree"))).toBe(false);
+      expectNothingLeft(change, 2 * hook.sideBySide.length);
+    },
+    processWatchdog(1),
+  );
+
+  test.each([
+    ["the lint loop", "checks", hook.sideBySide.length],
+    ["the format loop", "format", 1],
+  ] as const)(
+    "a stopped hook leaves nothing of %s behind, whatever its partially staged files are called",
+    async (_loop, hang, hanging) => {
+      const change = stagedChange(hook);
+      change.stagePartly([sourcePath, ...namesLikeTheGate]);
+      const done = await change.signalled(
+        { HANG: hang, SIDE_BY_SIDE: String(hanging) },
+        "SIGTERM",
+      );
+      expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(143);
+      expectNothingLeft(change, 2 * hanging);
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "a stopped hook also stops a process that a check starts while the hook lists them",
+    async () => {
+      const change = stagedChange(hook);
+      const done = await change.signalled(
+        { START_AFTER_LISTING: "1" },
+        "SIGTERM",
+      );
+      expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(143);
+      expect(change.lines()).toContain("started after listing");
+      expectNothingLeft(change, 2 * hook.sideBySide.length + 1);
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "without ps, a stopped hook stops the Fallow gate, waits for the tools already running and leaves nothing behind",
+    async () => {
+      const change = stagedChange(hook);
+      const done = await change.signalled({ NO_PS: "1" }, "SIGTERM");
+      expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(143);
+      expect(
+        change
+          .lines()
+          .filter((line) => line.startsWith("end ") && line !== "end format")
+          .toSorted(),
+      ).toEqual(
+        hook.sideBySide
+          .filter((name) => name !== "fallow")
+          .map((name) => `end ${name}`),
+      );
+      expectNothingLeft(change, hook.sideBySide.length + 1);
     },
     processWatchdog(1),
   );

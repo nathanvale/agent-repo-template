@@ -1,0 +1,11 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -52,7 +52,6 @@
+     { parent[$1] = $2 }
+     END {
+       count = split(checks, check)
+-      if (gate != "" && NR == 0) below[gate] = 1
+       for (i = 1; i <= count; i++)
+         if (NR == 0 || parent[check[i]] == hook) below[check[i]] = 1
+       do {

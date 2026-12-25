@@ -38,32 +38,54 @@ done
 scratch=
 unformatted_index=
 checks_running=
+check_pids=
 
-# Every check is a descendant of this shell. The Fallow gate stops its own
-# children and then removes its worktree, so only the gate itself is signalled.
+# Lists the running checks and everything below them. The Fallow gate stops its
+# own children and then removes its worktree, so nothing below the gate is
+# listed. Processes are told apart by process id alone, because their arguments
+# hold staged file names. Without a working ps, only the checks and the gate are
+# known, so clean_up waits for the tools they are already running.
 check_processes() {
-  ps -A -o pid= -o ppid= -o args= | awk -v hook="$$" '
+  gate=$(cat -- "$scratch/fallow-gate.pid" 2>/dev/null || true)
+  ps -A -o pid= -o ppid= 2>/dev/null |
+    awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" '
     { parent[$1] = $2 }
-    /check-fallow-gate\.ts/ { gate[$1] = 1 }
     END {
-      below[hook] = 1
+      count = split(checks, check)
+      if (gate != "" && NR == 0) below[gate] = 1
+      for (i = 1; i <= count; i++)
+        if (NR == 0 || parent[check[i]] == hook) below[check[i]] = 1
       do {
         grew = 0
         for (pid in parent)
-          if (!(pid in below) && (parent[pid] in below) && !(parent[pid] in gate)) {
+          if (!(pid in below) && (parent[pid] in below) && parent[pid] != gate) {
             below[pid] = 1
             grew = 1
           }
       } while (grew)
-      for (pid in below) if (pid != hook) print pid
-    }'
+      for (pid in below) print pid
+    }' | sort -n
+}
+
+# A paused process cannot start another, so this pauses what it finds until a
+# new listing finds nothing more, and only then stops them all.
+stop_checks() {
+  stopping=
+  found=$(check_processes)
+  while [ "$found" != "$stopping" ]; do
+    stopping=$found
+    kill -STOP $stopping 2>/dev/null || true
+    found=$(check_processes)
+  done
+  kill -TERM $stopping 2>/dev/null || true
+  kill -CONT $stopping 2>/dev/null || true
+  wait || true
 }
 
 clean_up() {
   trap '' HUP INT TERM
   if [ -n "$checks_running" ]; then
-    kill -TERM $(check_processes) 2>/dev/null || true
-    wait || true
+    stop_checks
   fi
   [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index"
   [ -z "$scratch" ] || rm -rf -- "$scratch"
@@ -81,6 +103,7 @@ start_check() {
     trap 'exit 1' HUP INT TERM
     "$@"
   } > "$check_log" 2>&1 &
+  check_pids="$check_pids $!"
 }
 
 checks_failed=0
@@ -168,7 +191,8 @@ check_fallow() {
     '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
     '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
     'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
-    bun --no-install scripts/check-fallow-gate.ts --staged || {
+    sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
+      bun --no-install scripts/check-fallow-gate.ts --staged || {
       echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
       exit 1
     }

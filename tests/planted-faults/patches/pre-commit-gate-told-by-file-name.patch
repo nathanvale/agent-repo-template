@@ -1,0 +1,24 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -24,9 +24,10 @@
+ # known, so clean_up waits for the tools they are already running.
+ check_processes() {
+   gate=$(cat -- "$scratch/fallow-gate.pid" 2>/dev/null || true)
+-  ps -A -o pid= -o ppid= 2>/dev/null |
++  ps -A -o pid= -o ppid= -o args= 2>/dev/null |
+     awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" '
+     { parent[$1] = $2 }
++    /check-fallow-gate\.ts/ { named[$1] = 1 }
+     END {
+       count = split(checks, check)
+       if (gate != "" && NR == 0) below[gate] = 1
+@@ -35,7 +36,7 @@
+       do {
+         grew = 0
+         for (pid in parent)
+-          if (!(pid in below) && (parent[pid] in below) && parent[pid] != gate) {
++          if (!(pid in below) && (parent[pid] in below) && !(parent[pid] in named)) {
+             below[pid] = 1
+             grew = 1
+           }

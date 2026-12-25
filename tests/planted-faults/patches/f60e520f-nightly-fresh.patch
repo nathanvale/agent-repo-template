@@ -1,12 +1,12 @@
 diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
 --- a/.github/workflows/fault-replay-nightly.yml
 +++ b/.github/workflows/fault-replay-nightly.yml
-@@ -58,7 +58,7 @@ jobs:
-         if: steps.passed.outputs.cache-hit != 'true'
+@@ -60,7 +60,7 @@ jobs:
+         if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
        - uses: ./.github/actions/kernel-sibling
-         if: steps.passed.outputs.cache-hit != 'true'
+         if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
 -      - run: bun run fault-replay --fresh
 +      - run: bun run fault-replay
-         if: steps.passed.outputs.cache-hit != 'true'
-       - name: Record that every fault was killed on this commit this week
-         if: steps.passed.outputs.cache-hit != 'true'
+         if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
+       - name: Record this replay's result, so a later failure withdraws an earlier pass
+         if: always() && steps.commit.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')

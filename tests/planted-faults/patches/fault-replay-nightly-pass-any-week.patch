@@ -1,12 +1,12 @@
 diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
 --- a/.github/workflows/fault-replay-nightly.yml
 +++ b/.github/workflows/fault-replay-nightly.yml
-@@ -34,7 +34,7 @@ jobs:
+@@ -35,7 +35,7 @@ jobs:
          run: |
-           mkdir -p "$RUNNER_TEMP/passed-commit"
-           git rev-parse HEAD > "$RUNNER_TEMP/passed-commit/commit"
--          echo "key=fault-replay-passed-$(date -u +%G-%V)-$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-+          echo "key=fault-replay-passed-$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-       - name: Look for an earlier pass on this commit this week
-         id: passed
+           mkdir -p "$RUNNER_TEMP/fault-replay-result"
+           git rev-parse HEAD > "$RUNNER_TEMP/fault-replay-result/commit"
+-          echo "results=fault-replay-result-$(date -u +%G-%V)-$(git rev-parse HEAD)-" >> "$GITHUB_OUTPUT"
++          echo "results=fault-replay-result-$(git rev-parse HEAD)-" >> "$GITHUB_OUTPUT"
+       - name: Look for the newest result on this commit this week
+         id: earlier
          if: github.event_name == 'schedule' && github.run_attempt == 1

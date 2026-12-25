@@ -247,6 +247,21 @@ describe.each(hooks)("$hook runs its checks side by side", (hook) => {
   );
 
   test(
+    "a stopped hook also stops a process it has paused whose parent ends before the next listing",
+    async () => {
+      const change = preCommitFixture(folder, hook);
+      const done = await change.signalled(
+        { END_PARENT_AFTER_LISTING: "1" },
+        "SIGTERM",
+      );
+      expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(143);
+      expect(change.lines()).toContain("parent ended");
+      expectNothingLeft(change, 2 * hook.sideBySide.length);
+    },
+    processWatchdog(1),
+  );
+
+  test(
     "a stopped hook also stops a process that a check starts while the hook lists them",
     async () => {
       const change = preCommitFixture(folder, hook);

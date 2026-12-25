@@ -1,7 +1,7 @@
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -71,12 +71,7 @@
+@@ -84,12 +84,7 @@
  # new listing finds nothing more, and only then stops them all.
  stop_checks() {
    stopping=
@@ -9,7 +9,7 @@ diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repo
 -  while [ "$found" != "$stopping" ]; do
 -    stopping=$found
 -    kill -STOP $stopping 2>/dev/null || true
--    found=$(check_processes)
+-    found=$(check_processes $stopping)
 -  done
 +  stopping=$(check_processes)
    kill -TERM $stopping 2>/dev/null || true

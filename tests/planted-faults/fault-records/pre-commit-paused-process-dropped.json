@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-paused-process-dropped",
+  "patch": "tests/planted-faults/patches/pre-commit-paused-process-dropped.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "it has paused whose parent ends before the next listing",
+  "source": "fix(pre-commit): stop a paused process whose parent has ended"
+}

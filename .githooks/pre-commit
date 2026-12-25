@@ -27,13 +27,18 @@ record_tool='echo "$$" >> "$0" && exec "$@"'
 # listed. Processes are told apart by process id alone, because their arguments
 # hold staged file names. Without a working ps, only the checks and the gate are
 # known, so clean_up waits for the tools they are already running.
+# The arguments are the processes already paused. One stays listed for as long as
+# it runs, because its parent can end after the pause.
 check_processes() {
   gate=$(cat -- "$scratch/fallow-gate.pid" 2>/dev/null || true)
   tools=$(cat -- "$scratch/tool.pids" 2>/dev/null | tr '\n' ' ')
   ps -A -o pid= -o ppid= 2>/dev/null |
-    awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" -v tools="$tools" '
+    awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" -v tools="$tools" -v held="$*" '
     { parent[$1] = $2 }
     END {
+      count = split(held, paused)
+      for (i = 1; i <= count; i++)
+        if (NR == 0 || (paused[i] in parent)) below[paused[i]] = 1
       count = split(checks, check)
       if (gate != "" && NR == 0) below[gate] = 1
       for (i = 1; i <= count; i++)
@@ -60,7 +65,7 @@ stop_checks() {
   while [ "$found" != "$stopping" ]; do
     stopping=$found
     kill -STOP $stopping 2>/dev/null || true
-    found=$(check_processes)
+    found=$(check_processes $stopping)
   done
   kill -TERM $stopping 2>/dev/null || true
   kill -CONT $stopping 2>/dev/null || true

@@ -93,6 +93,7 @@ if [ -n "$hangs" ]; then
     echo "pid $!" >> "$STEPS"
   fi
   [ -z "\${ORPHAN:-}" ] || [ "$name" != "$ORPHAN" ] || kill -TERM "$PPID"
+  [ "$name" != names ] || echo "$$ \${!:-}" > "$STEPS.names-pids"
   echo "hanging $name" >> "$STEPS"
   [ "$(grep -c "^hanging" "$STEPS")" -lt "$SIDE_BY_SIDE" ] || echo "all hanging" >> "$STEPS"
   if [ -n "\${NO_PS:-}" ] && [ "$name" != fallow ]; then
@@ -148,6 +149,16 @@ if [ -n "\${START_AFTER_LISTING:-}" ] && ! grep -qx listed "$STEPS"; then
     tries=$((tries + 1))
     sleep 0.05
   done
+fi
+if [ -n "\${END_PARENT_AFTER_LISTING:-}" ] && ! grep -qx "parent ended" "$STEPS"; then
+  read -r parent child < "$STEPS.names-pids"
+  kill -KILL "$parent"
+  tries=0
+  until [ "$("$REAL_PS" -o ppid= -p "$child" | tr -d " ")" != "$parent" ] || [ "$tries" -gt 200 ]; do
+    tries=$((tries + 1))
+    sleep 0.05
+  done
+  echo "parent ended" >> "$STEPS"
 fi
 printf "%s\\n" "$listing"`;
 

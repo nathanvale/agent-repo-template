@@ -17,7 +17,7 @@ env:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event.action != 'edited' }}
 
 jobs:
   check:
@@ -74,12 +74,32 @@ jobs:
             exit 1
           fi
           bun run check:branch
+      # A title or body edit reruns this job on commits it may already have passed.
+      # The key names the base and head commits and the week, so a push, a moved
+      # base or a new week runs everything again, and so does a rerun by hand.
+      - name: Name the exact commits this run tests
+        id: commits
+        if: github.event_name == 'pull_request'
+        run: |
+          commits=$(git log -1 --format=%P | tr ' ' '-')
+          mkdir -p "$RUNNER_TEMP/passed-commits"
+          echo "$commits" > "$RUNNER_TEMP/passed-commits/commits"
+          echo "key=passed-check-$(date -u +%G-%V)-$commits" >> "$GITHUB_OUTPUT"
+      - name: Look for an earlier pass on these exact commits
+        id: passed
+        if: github.event_name == 'pull_request' && github.run_attempt == 1
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/passed-commits
+          key: ${{ steps.commits.outputs.key }}
+          lookup-only: true
       - name: Build and test what this pull request can affect, or everything uncached on main and nightly
+        if: steps.passed.outputs.cache-hit != 'true'
         env:
           TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
         run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
       - name: Upload JUnit test report
-        if: always()
+        if: always() && steps.passed.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: test-results
@@ -89,7 +109,7 @@ jobs:
           # so no report is written. The test run in each package still refuses a run that ended early.
           if-no-files-found: warn
       - name: Check that no changed test file lost tests against main
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -128,10 +148,16 @@ jobs:
           fi
           bun run check:test-counts
       - name: Check that changed source files run in-process
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: bun run check:in-process-functions
+      - name: Record that these exact commits passed
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/passed-commits
+          key: ${{ steps.commits.outputs.key }}
       - name: Save the Turborepo task cache from main only
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4

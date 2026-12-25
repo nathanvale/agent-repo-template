@@ -1,0 +1,7 @@
+{
+  "id": "ci-edit-cancels-live-run",
+  "patch": "tests/planted-faults/patches/ci-edit-cancels-live-run.patch",
+  "testFile": "tests/template/check-commits/commit-labels.test.ts",
+  "title": "every Hosted check workflow reruns on pull_request edited so title renames recheck Commit labels, and an edit never cancels the live run",
+  "source": "5ac9ed97 fix(ci): a pull request title or body edit no longer cancels the live Hosted check run"
+}

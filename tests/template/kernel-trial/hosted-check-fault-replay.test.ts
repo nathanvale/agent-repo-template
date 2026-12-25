@@ -183,13 +183,15 @@ describe("the hosted check", () => {
   });
 
   test("the test job still saves the Turborepo task cache from main only", () => {
-    const save = jobOf("ci.yml", "test").steps.filter(({ uses }) =>
-      uses?.startsWith("actions/cache/save"),
+    const save = jobOf("ci.yml", "test").steps.filter(
+      ({ uses, with: inputs }) =>
+        uses?.startsWith("actions/cache/save") &&
+        inputs?.path === ".turbo/cache",
     );
     expect(save).toEqual([
       {
         name: "Save the Turborepo task cache from main only",
-        if: "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'",
+        if: "github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.passed.outputs.passed != 'true'",
         uses: "actions/cache/save@v4",
         with: {
           path: ".turbo/cache",

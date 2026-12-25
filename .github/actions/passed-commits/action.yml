@@ -1,0 +1,49 @@
+name: Find an earlier pass on these exact commits
+description: >-
+  Says whether this job already passed on exactly the commits checked out here,
+  this week. A pull request is named by its base and head commits, and any other
+  run by its own commit, so a push, a moved base or a new week finds no pass.
+  Pushes, dispatched runs and reruns by hand never reuse one. A job records its
+  pass by saving the folder under the key once its work succeeds.
+inputs:
+  job:
+    description: The job whose pass is looked for.
+    required: true
+outputs:
+  passed:
+    description: The text true when an earlier run passed.
+    value: ${{ steps.lookup.outputs.cache-hit }}
+  key:
+    description: The cache key that records a pass.
+    value: ${{ steps.commits.outputs.key }}
+  path:
+    description: The folder that the key records.
+    value: ${{ steps.commits.outputs.path }}
+runs:
+  using: composite
+  steps:
+    - name: Name the exact commits this job tests
+      id: commits
+      shell: bash
+      env:
+        JOB: ${{ inputs.job }}
+        EVENT_NAME: ${{ github.event_name }}
+      run: |
+        if [ "$EVENT_NAME" = "pull_request" ]; then
+          commits=$(git log -1 --format=%P | tr ' ' '-')
+        else
+          commits=$(git rev-parse HEAD)
+        fi
+        folder="$RUNNER_TEMP/passed-commits"
+        mkdir -p "$folder"
+        echo "$commits" > "$folder/commits"
+        echo "path=$folder" >> "$GITHUB_OUTPUT"
+        echo "key=passed-$JOB-$(date -u +%G-%V)-$commits" >> "$GITHUB_OUTPUT"
+    - name: Look for an earlier pass
+      id: lookup
+      if: github.run_attempt == 1 && (github.event_name == 'pull_request' || github.event_name == 'schedule')
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ steps.commits.outputs.path }}
+        key: ${{ steps.commits.outputs.key }}
+        lookup-only: true

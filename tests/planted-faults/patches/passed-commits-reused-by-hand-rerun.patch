@@ -1,0 +1,12 @@
+diff --git a/.github/actions/passed-commits/action.yml b/.github/actions/passed-commits/action.yml
+--- a/.github/actions/passed-commits/action.yml
++++ b/.github/actions/passed-commits/action.yml
+@@ -41,7 +41,7 @@ runs:
+         echo "key=passed-$JOB-$(date -u +%G-%V)-$commits" >> "$GITHUB_OUTPUT"
+     - name: Look for an earlier pass
+       id: lookup
+-      if: github.run_attempt == 1 && (github.event_name == 'pull_request' || github.event_name == 'schedule')
++      if: (github.event_name == 'pull_request' || github.event_name == 'schedule')
+       uses: actions/cache/restore@v4
+       with:
+         path: ${{ steps.commits.outputs.path }}

@@ -8,6 +8,10 @@ import {
 } from "../../support/bootstrap-cli-fixture.ts";
 import { bunSupportFloor } from "../../support/bun-pin.ts";
 import { generatedHostedCheckProblems } from "../../support/generated-hosted-check.ts";
+import {
+  CONCURRENCY_MESSAGE,
+  STEPS_MESSAGE,
+} from "../../support/generated-hosted-check-messages.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { testFolder } from "../../support/test-folder.ts";
 import {
@@ -71,7 +75,7 @@ env:
 
 concurrency:
   group: \${{ github.workflow }}-\${{ github.repository }}-\${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: \${{ github.event.action != 'edited' }}
 
 jobs:
   check:
@@ -121,12 +125,19 @@ jobs:
             exit 1
           fi
           bun run check:branch
+      - id: commits
+        if: github.event_name == 'pull_request'
+        run: echo "key=passed-check-$(date -u +%G-%V)-$(git log -1 --format=%P)" >> "$GITHUB_OUTPUT"
+      - id: passed
+        if: github.event_name == 'pull_request' && github.run_attempt == 1
+        uses: actions/cache/restore@v4
       - name: Build and test what this pull request can affect, or everything uncached on main and nightly
+        if: steps.passed.outputs.cache-hit != 'true'
         env:
           TURBO_FLAG: \${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
         run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
       - name: Upload JUnit test report
-        if: always()
+        if: always() && steps.passed.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: test-results
@@ -134,7 +145,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
       - name: Check that no changed test file lost tests against main
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: \${{ github.token }}
           BASE: \${{ github.event.pull_request.base.sha }}
@@ -142,10 +153,12 @@ jobs:
           gh run download "$(gh run list --commit "$BASE" --limit 1 --json databaseId --jq '.[0].databaseId')" --name test-results
           bun run check:test-counts
       - name: Check that changed source files run in-process
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
         env:
           BASE: \${{ github.event.pull_request.base.sha }}
         run: bun run check:in-process-functions
+      - if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
       - name: Save the Turborepo task cache from main only
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4
@@ -153,9 +166,6 @@ jobs:
           path: .turbo/cache
           key: hosted-\${{ runner.os }}-\${{ hashFiles('bun.lock') }}-\${{ github.run_id }}
 `;
-
-const STEPS_MESSAGE =
-  'recipe .github/workflows/ci.yml job check must run actions/checkout@v4 with fetch-depth: 0, jdx/mise-action@v5, the D15 failure step, bun install --frozen-lockfile, bun audit --audit-level=high, bun run check:static, the branch checks (bun run check:branch) with BASE ${{ github.event.pull_request.base.sha || github.event.before }} and EVENT_NAME ${{ github.event_name }} before build and test so a slow test suite cannot starve them, Turborepo build and test (bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only), upload the JUnit report (actions/upload-artifact with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${{ github.event.pull_request.base.sha }}, the in-process functions check (bun run check:in-process-functions) on pull requests with BASE ${{ github.event.pull_request.base.sha }}, and the cache restore and save from main only (actions/cache/restore, actions/cache/save). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.';
 
 function tree(files: Record<string, string>): string {
   const root = testFolder("generated-hosted-check-");
@@ -222,9 +232,6 @@ const CHECK_JOB_PERMISSIONS =
   "recipe .github/workflows/ci.yml job check must read only contents and Actions runs (actions: read, contents: read), so its dropped-tests step can download main's test reports. Repair: set permissions on jobs.check to actions: read and contents: read, and keep top-level permissions at contents: read.";
 const PR_TRIGGER_MESSAGE =
   "recipe .github/workflows/ci.yml pull_request trigger must set types: [opened, synchronize, reopened, edited] with no path filter. Repair: set pull_request.types to [opened, synchronize, reopened, edited] with no paths or paths-ignore.";
-const CONCURRENCY_MESSAGE =
-  "recipe .github/workflows/ci.yml must cancel stale pull request runs without cancelling pushes to the default branch. Repair: set top-level concurrency with group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }} and cancel-in-progress: true.";
-
 test.each<[string, string, string]>([
   [
     "an actions/checkout pin older than the template's",
@@ -361,7 +368,7 @@ test.each<[string, string, string]>([
   [
     "omitted concurrency",
     GENERATED_WORKFLOW.replace(
-      "concurrency:\n  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}\n  cancel-in-progress: true\n\n",
+      "concurrency:\n  group: ${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}\n  cancel-in-progress: ${{ github.event.action != 'edited' }}\n\n",
       "",
     ),
     CONCURRENCY_MESSAGE,
@@ -371,6 +378,19 @@ test.each<[string, string, string]>([
     GENERATED_WORKFLOW.replace(
       "github.repository }}-${{ github.event.pull_request.number || github.run_id",
       "github.ref",
+    ),
+    CONCURRENCY_MESSAGE,
+  ],
+  [
+    "a pass that a rerun by hand would reuse",
+    GENERATED_WORKFLOW.replace(" && github.run_attempt == 1", ""),
+    STEPS_MESSAGE,
+  ],
+  [
+    "cancel-in-progress true, which lets a title or body edit cancel the live run",
+    GENERATED_WORKFLOW.replace(
+      "cancel-in-progress: ${{ github.event.action != 'edited' }}",
+      "cancel-in-progress: true",
     ),
     CONCURRENCY_MESSAGE,
   ],

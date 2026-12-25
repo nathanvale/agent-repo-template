@@ -130,7 +130,7 @@ describe("the hosted check", () => {
     expect(workflowOf("ci.yml").concurrency).toEqual({
       group:
         "${{ github.workflow }}-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}",
-      "cancel-in-progress": true,
+      "cancel-in-progress": "${{ github.event.action != 'edited' }}",
     });
   });
 

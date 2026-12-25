@@ -144,6 +144,35 @@ describe("a Hosted check job that already passed on the same commits", () => {
     },
   );
 
+  test.each([
+    [
+      "test",
+      ["Report mise lock mismatch (D15)", "Upload shard JUnit test report"],
+    ],
+    ["in-process-functions", ["Report mise lock mismatch (D15)"]],
+    ["upgrade-gate", ["Report mise lock mismatch (D15)"]],
+  ])(
+    "job %s skips a step only when the lookup found a pass",
+    (job, unconditional) => {
+      const later = jobOf("ci.yml", job).steps.slice(2);
+      const skips = (step: Step) =>
+        step.if === NOT_PASSED || step.if?.endsWith(` && ${NOT_PASSED}`);
+      expect(
+        later.filter((step) => !skips(step)).map(({ name }) => name),
+      ).toEqual(unconditional);
+      expect(workflowAt(join(ROOT, ACTION, "action.yml"))).toMatchObject({
+        outputs: { passed: { value: "${{ steps.lookup.outputs.cache-hit }}" } },
+      });
+    },
+  );
+
+  test("the key's base branch comes from the pull request's base in every workflow", () => {
+    for (const steps of [actionSteps(), ...generatedSteps])
+      expect(steps.find(({ id }) => id === "commits")?.env).toMatchObject({
+        BASE_REF: "${{ github.base_ref }}",
+      });
+  });
+
   test("the check and fault-replay jobs never reuse a pass, because the check job reads the title and body", () => {
     for (const job of ["check", "fault-replay"])
       expect(

@@ -1,5 +1,4 @@
 diff --git a/generated-repository/overlay/.github/workflows/hosted-check.yml b/generated-repository/overlay/.github/workflows/hosted-check.yml
-index 6d70d078..457aefac 100644
 --- a/generated-repository/overlay/.github/workflows/hosted-check.yml
 +++ b/generated-repository/overlay/.github/workflows/hosted-check.yml
 @@ -26,10 +26,8 @@ jobs:
@@ -34,12 +33,10 @@ index 6d70d078..457aefac 100644
 -            exit 1
 -          fi
 -          bun run check:branch
-       - name: Build and test what this pull request can affect, or everything uncached on main and nightly
-         env:
-           TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
-@@ -106,8 +88,24 @@ jobs:
-       - name: Check that changed source files run in-process
-         if: github.event_name == 'pull_request'
+       # A title or body edit reruns this job on commits it may already have passed.
+       # The key names the base and head commits and the week, so a push, a moved
+       # base or a new week runs everything again, and so does a rerun by hand.
+@@ -152,6 +134,22 @@ jobs:
          env:
            BASE: ${{ github.event.pull_request.base.sha }}
          run: bun run check:in-process-functions
@@ -59,6 +56,6 @@ index 6d70d078..457aefac 100644
 +            exit 1
 +          fi
 +          bun run check:branch
-       - name: Save the Turborepo task cache from main only
-         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+       - name: Record that these exact commits passed
+         if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
          uses: actions/cache/save@v4

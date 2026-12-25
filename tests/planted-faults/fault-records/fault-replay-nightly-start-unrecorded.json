@@ -1,0 +1,7 @@
+{
+  "id": "fault-replay-nightly-start-unrecorded",
+  "patch": "tests/planted-faults/patches/fault-replay-nightly-start-unrecorded.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check-fault-replay.test.ts",
+  "title": "the fault replay nightly workflow runs once a day and on demand on main with read-only permissions, full history, KERNEL_REPOSITORY, a ninety-minute bound, and a fresh full replay that reads no Fault result store and is skipped only on a night whose commit's newest result that week is a pass",
+  "source": "fix(fault-replay): let a replay that ends early withdraw a nightly pass"
+}

@@ -252,6 +252,15 @@ describe("the hosted check", () => {
         },
       },
       {
+        name: "Record that this replay started, so one that ends with no verdict withdraws an earlier pass",
+        if: unlessPassed,
+        uses: "actions/cache/save@v4",
+        with: {
+          path: resultFolder,
+          key: `${results}\${{ github.run_id }}-\${{ github.run_attempt }}-started`,
+        },
+      },
+      {
         id: "mise-install",
         if: unlessPassed,
         uses: "jdx/mise-action@v5",

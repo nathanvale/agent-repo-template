@@ -6,7 +6,7 @@ name: Fault replay nightly
 # no step restores or saves one, so every fault is really replayed. A night
 # whose commit already passed this replay in the same week replays nothing: the
 # faults, the tests and the pinned tools are the same. Only that commit's newest
-# result counts, so a later failure withdraws a pass. A new week, a new commit, a
+# result counts, so a later replay that fails or ends early withdraws a pass. A new week, a new commit, a
 # dispatched run or a rerun by hand replays everything.
 on:
   schedule:
@@ -45,6 +45,12 @@ jobs:
           key: ${{ steps.commit.outputs.results }}${{ github.run_id }}
           restore-keys: ${{ steps.commit.outputs.results }}
           lookup-only: true
+      - name: Record that this replay started, so one that ends with no verdict withdraws an earlier pass
+        if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/fault-replay-result
+          key: ${{ steps.commit.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-started
       - id: mise-install
         if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
         uses: jdx/mise-action@v5

@@ -1,0 +1,7 @@
+{
+  "id": "changeset-batch-cut-short",
+  "patch": "tests/planted-faults/patches/changeset-batch-cut-short.patch",
+  "testFile": "tests/template/template-upgrade/template-upgrade-changesets-reader.test.ts",
+  "title": "readTemplateUpgradeChangesets refuses a batch that git cut short",
+  "source": "perf(template-upgrade): read added changesets through one git process"
+}

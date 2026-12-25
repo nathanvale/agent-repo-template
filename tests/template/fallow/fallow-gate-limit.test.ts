@@ -382,6 +382,42 @@ describe("the Fallow subprocess limit and cleanup", () => {
     expect(after).toEqual(before);
   });
 
+  test("a signal that stops git while it removes the gate's worktree leaves no worktree record and no temp folder", () => {
+    const root = fakeFallowFixture("#!/bin/sh\nexit 0\n");
+    const tempRoot = folder("fallow-gate-remove-tmp-");
+    const tools = folder("fallow-gate-remove-tools-");
+    const stopped = join(tools, "stopped");
+    writeExecutable(
+      tools,
+      "git",
+      `case " $* " in *" worktree remove "*) [ -e "${stopped}" ] || { : > "${stopped}"; kill -INT $$; } ;; esac\nexec "${Bun.which("git") ?? "git"}" "$@"`,
+    );
+    const child = Bun.spawnSync(
+      [
+        process.execPath,
+        "--no-install",
+        join(repository, "generated-repository/scripts/check-fallow-gate.ts"),
+        "--staged",
+      ],
+      {
+        cwd: root,
+        env: {
+          ...process.env,
+          PATH: `${tools}${delimiter}${process.env.PATH ?? ""}`,
+          TMPDIR: tempRoot,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: 8_000,
+      },
+    );
+    expect(existsSync(stopped)).toBe(true);
+    expect(worktrees(root)).toBe(1);
+    expect(child.stderr.toString()).toBe("");
+    expect(child.exitCode, child.stdout.toString()).toBe(0);
+    expect(readdirSync(tempRoot)).toEqual([]);
+  }, 10_000);
+
   test("removes signal handlers when the staged gate cannot make its temp folder", () => {
     const root = fakeFallowFixture("#!/bin/sh\nexit 0\n");
     const gate = join(

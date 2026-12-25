@@ -225,16 +225,19 @@ function stagedCommit(root: string, tree: string): string {
 function removeScratch(root: string, scratch: string, tree: string): void {
   const link = join(tree, "node_modules");
   if (existsSync(link) && lstatSync(link).isSymbolicLink()) rmSync(link);
-  const removed = git(
-    root,
-    ["worktree", "remove", "--force", tree],
-    withoutRepositoryLocation(process.env),
-  );
-  if (removed.code !== 0)
+  const remove = (): boolean =>
+    git(
+      root,
+      ["worktree", "remove", "--force", tree],
+      withoutRepositoryLocation(process.env),
+    ).code === 0;
+  // Platform: Ctrl-C also reaches git, which can stop before it drops the worktree's record.
+  const removed = remove();
+  rmSync(scratch, { force: true, recursive: true });
+  if (!removed && !remove())
     process.stderr.write(
       `${check}: could not remove the temporary worktree ${tree}. Repair: run git worktree prune.\n`,
     );
-  rmSync(scratch, { force: true, recursive: true });
 }
 
 function auditArgs(mode: readonly string[], allowed: Allowance): string[] {

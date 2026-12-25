@@ -127,12 +127,12 @@ jobs:
           bun run check:branch
       - id: commits
         if: github.event_name == 'pull_request'
-        run: echo "key=passed-check-$(date -u +%G-%V)-$(git log -1 --format=%P)" >> "$GITHUB_OUTPUT"
-      - id: passed
+        run: echo "results=result-check-$(date -u +%G-%V)-$(git log -1 --format=%P)-" >> "$GITHUB_OUTPUT"
+      - id: earlier
         if: github.event_name == 'pull_request' && github.run_attempt == 1
         uses: actions/cache/restore@v4
       - name: Build and test what this pull request can affect, or everything uncached on main and nightly
-        if: steps.passed.outputs.cache-hit != 'true'
+        if: \${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
         env:
           TURBO_FLAG: \${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
         run: bunx turbo run build test "$TURBO_FLAG" --output-logs=errors-only
@@ -145,7 +145,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
       - name: Check that no changed test file lost tests against main
-        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        if: github.event_name == 'pull_request' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
         env:
           GH_TOKEN: \${{ github.token }}
           BASE: \${{ github.event.pull_request.base.sha }}
@@ -153,11 +153,11 @@ jobs:
           gh run download "$(gh run list --commit "$BASE" --limit 1 --json databaseId --jq '.[0].databaseId')" --name test-results
           bun run check:test-counts
       - name: Check that changed source files run in-process
-        if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+        if: github.event_name == 'pull_request' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
         env:
           BASE: \${{ github.event.pull_request.base.sha }}
         run: bun run check:in-process-functions
-      - if: github.event_name == 'pull_request' && steps.passed.outputs.cache-hit != 'true'
+      - if: always() && steps.commits.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
         uses: actions/cache/save@v4
       - name: Save the Turborepo task cache from main only
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

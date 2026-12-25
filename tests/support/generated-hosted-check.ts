@@ -223,7 +223,8 @@ const SAVE_FROM_MAIN =
   "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'";
 
 const PULL_REQUEST_ONLY = "github.event_name == 'pull_request'";
-const NOT_PASSED = "steps.passed.outputs.cache-hit != 'true'";
+const NOT_PASSED =
+  "!endsWith(steps.earlier.outputs.cache-matched-key, '-success')";
 const NAME_COMMITS = "the step that names the base and head commits";
 
 function field(step: PlainObject, block: string, key: string) {
@@ -242,7 +243,7 @@ function stepSummary(step: PlainObject) {
         ? TEST_COUNTS_CHECK
         : run?.includes("D15:")
           ? D15_CHECK
-          : run?.includes("key=passed-check-")
+          : run?.includes("results=result-check-")
             ? NAME_COMMITS
             : run,
     fetchDepth: field(step, "with", "fetch-depth"),
@@ -364,7 +365,7 @@ const EXPECTED_STEP_SUMMARY = [
     uses: CACHE_RESTORE,
     if: `${PULL_REQUEST_ONLY} && github.run_attempt == 1`,
   },
-  { ...NO_STEP_FIELDS, if: NOT_PASSED, run: TURBO_TASKS },
+  { ...NO_STEP_FIELDS, if: `\${{ ${NOT_PASSED} }}`, run: TURBO_TASKS },
   {
     ...NO_STEP_FIELDS,
     uses: UPLOAD_ARTIFACT,
@@ -385,7 +386,7 @@ const EXPECTED_STEP_SUMMARY = [
   {
     ...NO_STEP_FIELDS,
     uses: CACHE_SAVE,
-    if: `${PULL_REQUEST_ONLY} && ${NOT_PASSED}`,
+    if: `always() && steps.commits.outputs.results != '' && ${NOT_PASSED}`,
   },
   { ...NO_STEP_FIELDS, uses: CACHE_SAVE, if: SAVE_FROM_MAIN },
 ];
@@ -434,7 +435,7 @@ function jobProblems(
   const misePin = pins.actions.get(MISE_ACTION);
   if (!Bun.deepEquals(validSteps.map(stepSummary), EXPECTED_STEP_SUMMARY))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME} before build and test so a slow test suite cannot starve them, on pull requests ${NAME_COMMITS} and a lookup of their earlier pass that skips the test steps after it, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the in-process functions check (${IN_PROCESS_FUNCTIONS_CHECK}) on pull requests with BASE ${TEST_COUNTS_BASE}, a cache save that records the pass, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME} before build and test so a slow test suite cannot starve them, on pull requests ${NAME_COMMITS} and a lookup of their newest result whose success skips the test steps after it, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the in-process functions check (${IN_PROCESS_FUNCTIONS_CHECK}) on pull requests with BASE ${TEST_COUNTS_BASE}, a cache save that records the result, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

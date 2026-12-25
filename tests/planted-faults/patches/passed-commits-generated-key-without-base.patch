@@ -1,7 +1,7 @@
 diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
 --- a/generated-repository/hosted-check/ci.yml
 +++ b/generated-repository/hosted-check/ci.yml
-@@ -83,7 +83,7 @@ jobs:
+@@ -84,7 +84,7 @@ jobs:
          env:
            BASE_REF: ${{ github.base_ref }}
          run: |
@@ -9,4 +9,4 @@ diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hos
 +          commits="$BASE_REF-$(git log -1 --format=%P | cut -d ' ' -f 2)"
            mkdir -p "$RUNNER_TEMP/passed-commits"
            echo "$commits" > "$RUNNER_TEMP/passed-commits/commits"
-           echo "key=passed-check-$(date -u +%G-%V)-$commits" >> "$GITHUB_OUTPUT"
+           echo "results=result-check-$(date -u +%G-%V)-$commits-" >> "$GITHUB_OUTPUT"

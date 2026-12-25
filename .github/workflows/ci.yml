@@ -168,12 +168,12 @@ jobs:
           # Warn, not error: `turbo run test --affected` can select no package,
           # so no report is written. The test run in each package still refuses a run that ended early.
           if-no-files-found: warn
-      - name: Record that this job passed on these exact commits
-        if: steps.passed.outputs.passed != 'true'
+      - name: Record this run's result on these exact commits
+        if: always() && steps.passed.outputs.results != '' && steps.passed.outputs.passed != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.passed.outputs.path }}
-          key: ${{ steps.passed.outputs.key }}
+          key: ${{ steps.passed.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-${{ job.status }}
   in-process-functions:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -212,12 +212,12 @@ jobs:
           rm -rf .coverage
           bun scripts/test-run.ts --parallel=2
           bun run check:in-process-functions
-      - name: Record that this job passed on these exact commits
-        if: steps.passed.outputs.passed != 'true'
+      - name: Record this run's result on these exact commits
+        if: always() && steps.passed.outputs.results != '' && steps.passed.outputs.passed != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.passed.outputs.path }}
-          key: ${{ steps.passed.outputs.key }}
+          key: ${{ steps.passed.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-${{ job.status }}
   fault-replay:
     if: github.event_name == 'pull_request'
     permissions:
@@ -295,9 +295,9 @@ jobs:
         if: steps.passed.outputs.passed != 'true'
       - run: bun run upgrade-gate
         if: steps.passed.outputs.passed != 'true'
-      - name: Record that this job passed on these exact commits
-        if: steps.passed.outputs.passed != 'true'
+      - name: Record this run's result on these exact commits
+        if: always() && steps.passed.outputs.results != '' && steps.passed.outputs.passed != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.passed.outputs.path }}
-          key: ${{ steps.passed.outputs.key }}
+          key: ${{ steps.passed.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-${{ job.status }}

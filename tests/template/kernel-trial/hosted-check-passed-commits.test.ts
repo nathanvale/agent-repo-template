@@ -36,7 +36,7 @@ const generatedSteps = [
   "generated-repository/overlay/.github/workflows/hosted-check.yml",
 ].map((file) => workflowAt(join(ROOT, file)).jobs.check?.steps ?? []);
 
-async function keyOf(
+async function resultsOf(
   script: string,
   repository: string,
   eventName: string,
@@ -64,9 +64,9 @@ async function keyOf(
     processGroup: true,
   });
   expect(run).toMatchObject({ exit: 0, stderr: "" });
-  const key = /^key=(.*)$/m.exec(readFileSync(output, "utf8"))?.[1];
-  if (key === undefined) throw new Error("The step wrote no key.");
-  return key;
+  const results = /^results=(.*)$/m.exec(readFileSync(output, "utf8"))?.[1];
+  if (results === undefined) throw new Error("The step named no results.");
+  return results;
 }
 
 function mergedPullRequest() {
@@ -91,8 +91,8 @@ describe("a Hosted check job that already passed on the same commits", () => {
     for (const file of ["first.txt", "second.txt"]) {
       const base = mergeOnto(file);
       for (const script of scripts)
-        expect(await keyOf(script, repository, "pull_request")).toBe(
-          `passed-check-2026-52-main-${base}-${head}`,
+        expect(await resultsOf(script, repository, "pull_request")).toBe(
+          `result-check-2026-52-main-${base}-${head}-`,
         );
     }
   });
@@ -101,23 +101,62 @@ describe("a Hosted check job that already passed on the same commits", () => {
     const { repository, mergeOnto } = mergedPullRequest();
     mergeOnto("first.txt");
     expect(
-      await keyOf(namingScript(actionSteps()), repository, "schedule"),
-    ).toBe(`passed-check-2026-52-${git(repository, "rev-parse", "HEAD")}`);
+      await resultsOf(namingScript(actionSteps()), repository, "schedule"),
+    ).toBe(`result-check-2026-52-${git(repository, "rev-parse", "HEAD")}-`);
   });
 
-  test("only a first attempt on a pull request or the nightly looks for an earlier pass, by its exact key", () => {
-    const lookup = actionSteps().find(({ id }) => id === "lookup");
-    expect(lookup).toMatchObject({
-      if: "github.run_attempt == 1 && (github.event_name == 'pull_request' || github.event_name == 'schedule')",
-      with: { key: "${{ steps.commits.outputs.key }}", "lookup-only": true },
-    });
-    expect(lookup?.with).not.toHaveProperty("restore-keys");
-    for (const steps of generatedSteps)
-      expect(steps.find(({ id }) => id === "passed")?.with).toEqual({
-        path: "${{ runner.temp }}/passed-commits",
-        key: "${{ steps.commits.outputs.key }}",
+  test("only a first attempt on a pull request or the nightly looks for an earlier result, and takes the newest one on these exact commits", () => {
+    const lookup = {
+      uses: "actions/cache/restore@v4",
+      with: {
+        key: "${{ steps.commits.outputs.results }}${{ github.run_id }}",
+        "restore-keys": "${{ steps.commits.outputs.results }}",
         "lookup-only": true,
+      },
+    };
+    expect(actionSteps().find(({ id }) => id === "lookup")).toMatchObject({
+      if: "github.run_attempt == 1 && (github.event_name == 'pull_request' || github.event_name == 'schedule')",
+      ...lookup,
+    });
+    for (const steps of generatedSteps)
+      expect(steps.find(({ id }) => id === "earlier")).toMatchObject({
+        if: "github.event_name == 'pull_request' && github.run_attempt == 1",
+        ...lookup,
       });
+  });
+
+  test("a later failure withdraws an earlier pass, because every run records its own result and only a newest success counts", () => {
+    const heavy = ["test", "in-process-functions", "upgrade-gate"].map(
+      (job) => jobOf("ci.yml", job).steps,
+    );
+    for (const steps of heavy)
+      expect(steps.at(-1)).toMatchObject({
+        if: "always() && steps.passed.outputs.results != '' && steps.passed.outputs.passed != 'true'",
+        uses: "actions/cache/save@v4",
+        with: {
+          path: "${{ steps.passed.outputs.path }}",
+          key: "${{ steps.passed.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-${{ job.status }}",
+        },
+      });
+    for (const steps of generatedSteps)
+      expect(
+        steps.find(({ name }) => name === "Record this run's result"),
+      ).toMatchObject({
+        if: "always() && steps.commits.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')",
+        uses: "actions/cache/save@v4",
+        with: {
+          path: "${{ runner.temp }}/passed-commits",
+          key: "${{ steps.commits.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-${{ job.status }}",
+        },
+      });
+    expect(workflowAt(join(ROOT, ACTION, "action.yml"))).toMatchObject({
+      outputs: {
+        passed: {
+          value:
+            "${{ endsWith(steps.lookup.outputs.cache-matched-key, '-success') }}",
+        },
+      },
+    });
   });
 
   test.each([
@@ -125,21 +164,13 @@ describe("a Hosted check job that already passed on the same commits", () => {
     ["in-process-functions", "in-process-functions"],
     ["upgrade-gate", "upgrade-gate"],
   ])(
-    "job %s looks right after its checkout, and records its pass last, only when every step succeeded",
+    "job %s looks for an earlier pass right after its checkout",
     (job, name) => {
       const { steps } = jobOf("ci.yml", job);
       expect(steps[1]).toEqual({
         id: "passed",
         uses: ACTION,
         with: { job: name },
-      });
-      expect(steps.at(-1)).toMatchObject({
-        if: NOT_PASSED,
-        uses: "actions/cache/save@v4",
-        with: {
-          path: "${{ steps.passed.outputs.path }}",
-          key: "${{ steps.passed.outputs.key }}",
-        },
       });
     },
   );
@@ -154,15 +185,12 @@ describe("a Hosted check job that already passed on the same commits", () => {
   ])(
     "job %s skips a step only when the lookup found a pass",
     (job, unconditional) => {
-      const later = jobOf("ci.yml", job).steps.slice(2);
+      const later = jobOf("ci.yml", job).steps.slice(2, -1);
       const skips = (step: Step) =>
         step.if === NOT_PASSED || step.if?.endsWith(` && ${NOT_PASSED}`);
       expect(
         later.filter((step) => !skips(step)).map(({ name }) => name),
       ).toEqual(unconditional);
-      expect(workflowAt(join(ROOT, ACTION, "action.yml"))).toMatchObject({
-        outputs: { passed: { value: "${{ steps.lookup.outputs.cache-hit }}" } },
-      });
     },
   );
 

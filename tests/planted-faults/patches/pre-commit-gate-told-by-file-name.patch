@@ -1,19 +1,19 @@
 diff --git a/.githooks/pre-commit b/.githooks/pre-commit
 --- a/.githooks/pre-commit
 +++ b/.githooks/pre-commit
-@@ -30,9 +30,10 @@
+@@ -32,9 +32,10 @@
  check_processes() {
    gate=$(cat -- "$scratch/fallow-gate.pid" 2>/dev/null || true)
    tools=$(cat -- "$scratch/tool.pids" 2>/dev/null | tr '\n' ' ')
 -  ps -A -o pid= -o ppid= 2>/dev/null |
 +  ps -A -o pid= -o ppid= -o args= 2>/dev/null |
-     awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" -v tools="$tools" '
+     awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" -v tools="$tools" -v held="$*" '
      { parent[$1] = $2 }
 +    /check-fallow-gate\.ts/ { named[$1] = 1 }
      END {
-       count = split(checks, check)
-       if (gate != "" && NR == 0) below[gate] = 1
-@@ -43,7 +44,7 @@
+       count = split(held, paused)
+       for (i = 1; i <= count; i++)
+@@ -48,7 +49,7 @@
        do {
          grew = 0
          for (pid in parent)

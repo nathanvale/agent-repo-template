@@ -1,9 +1,20 @@
 diff --git a/.githooks/pre-commit b/.githooks/pre-commit
 --- a/.githooks/pre-commit
 +++ b/.githooks/pre-commit
-@@ -41,5 +40,0 @@
--bun scripts/check-names.ts --staged || {
--  echo "pre-commit: the names check failed on the staged names (above). Repair: rename each name it lists as its line says, using git mv so the old name leaves the commit too, and commit again. Done when bun run check:names --staged passes." >&2
--  exit 1
--}
--
+@@ -230,8 +230,6 @@ read_unformatted() {
+ # These run side by side. No check may take the index lock to refresh the index,
+ # because the Fallow gate needs that lock to write the staged tree.
+ export GIT_OPTIONAL_LOCKS=0
+-start_check names read_unformatted check_names
+-names_check=$!
+ start_check file-size read_unformatted check_file_size
+ file_size_check=$!
+ start_check lint check_lint
+@@ -241,7 +239,6 @@ types_check=$!
+ start_check fallow check_fallow
+ fallow_check=$!
+ 
+-settle_check names "$names_check"
+ settle_check file-size "$file_size_check"
+ report_check format "$format_status"
+ settle_check lint "$lint_check"

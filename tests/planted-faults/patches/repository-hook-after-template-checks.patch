@@ -1,39 +1,51 @@
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
-index 4b79bed8..6f5c88c2 100755
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -6,6 +6,17 @@ set -eu
+@@ -9,24 +9,6 @@ trap 'exit 143' TERM
  # owns. It runs first, from the repository root (git starts every hook there);
  # a non-zero exit stops the commit, and after a zero exit the template checks
  # below still run.
-+bin=node_modules/.bin
-+for tool in biome eslint fallow; do
-+  if [ ! -x "$bin/$tool" ]; then
-+    echo "pre-commit: node_modules/.bin/$tool is missing. Repair: run bun install --frozen-lockfile, then commit again." >&2
-+    exit 1
-+  fi
-+done
-+
-+bun run check:names --staged
-+bun run check:file-size --staged
-+
- repository_hook=.githooks/repository-pre-commit
- if [ -L "$repository_hook" ] || { [ -e "$repository_hook" ] && [ ! -f "$repository_hook" ]; }; then
-   echo "pre-commit: $repository_hook is not a regular file. Repair: replace it with an executable regular file, or remove it, then commit again." >&2
-@@ -24,16 +35,6 @@ if [ -f "$repository_hook" ]; then
-   fi
- fi
- 
--bin=node_modules/.bin
--for tool in biome eslint fallow; do
--  if [ ! -x "$bin/$tool" ]; then
--    echo "pre-commit: node_modules/.bin/$tool is missing. Repair: run bun install --frozen-lockfile, then commit again." >&2
+-repository_hook=.githooks/repository-pre-commit
+-if [ -L "$repository_hook" ] || { [ -e "$repository_hook" ] && [ ! -f "$repository_hook" ]; }; then
+-  echo "pre-commit: $repository_hook is not a regular file. Repair: replace it with an executable regular file, or remove it, then commit again." >&2
+-  exit 1
+-fi
+-if [ -f "$repository_hook" ]; then
+-  if [ ! -x "$repository_hook" ]; then
+-    echo "pre-commit: $repository_hook is not executable. Repair: run chmod +x $repository_hook and git add --chmod=+x $repository_hook, or remove it, then commit again." >&2
 -    exit 1
 -  fi
--done
+-  status=0
+-  "./$repository_hook" || status=$?
+-  if [ "$status" -ne 0 ]; then
+-    echo "pre-commit: $repository_hook exited $status, so the commit stops (its output is above). Repair: fix what it reports, then commit again." >&2
+-    exit 1
+-  fi
+-fi
 -
--bun run check:names --staged
--bun run check:file-size --staged
- 
- staged() {
-   git diff --cached --name-only --diff-filter=ACMR -z -- "$@"
+ bin=node_modules/.bin
+ for tool in biome eslint fallow; do
+   if [ ! -x "$bin/$tool" ]; then
+@@ -218,4 +200,22 @@ report_check format "$format_status"
+ settle_check lint "$lint_check"
+ settle_check fallow "$fallow_check"
+ checks_running=
++repository_hook=.githooks/repository-pre-commit
++if [ -L "$repository_hook" ] || { [ -e "$repository_hook" ] && [ ! -f "$repository_hook" ]; }; then
++  echo "pre-commit: $repository_hook is not a regular file. Repair: replace it with an executable regular file, or remove it, then commit again." >&2
++  exit 1
++fi
++if [ -f "$repository_hook" ]; then
++  if [ ! -x "$repository_hook" ]; then
++    echo "pre-commit: $repository_hook is not executable. Repair: run chmod +x $repository_hook and git add --chmod=+x $repository_hook, or remove it, then commit again." >&2
++    exit 1
++  fi
++  status=0
++  "./$repository_hook" || status=$?
++  if [ "$status" -ne 0 ]; then
++    echo "pre-commit: $repository_hook exited $status, so the commit stops (its output is above). Repair: fix what it reports, then commit again." >&2
++    exit 1
++  fi
++fi
++
+ exit "$checks_failed"

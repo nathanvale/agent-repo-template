@@ -1,0 +1,12 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -86,7 +86,7 @@ start_check() {
+ checks_failed=0
+ report_check() {
+   cat -- "$scratch/$1.log" >&2
+-  [ "$2" -ne 0 ] || return 0
++  [ "$2" -ne 0 ] && [ "$2" -lt 126 ] || return 0
+   checks_failed=1
+   [ "$2" -lt 126 ] ||
+     echo "pre-commit: the $1 check exited $2 before it finished. Repair: resolve what stopped it (above), then commit again." >&2

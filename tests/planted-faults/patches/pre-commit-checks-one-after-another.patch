@@ -1,0 +1,20 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -232,12 +232,16 @@ read_unformatted() {
+ export GIT_OPTIONAL_LOCKS=0
+ start_check names read_unformatted check_names
+ names_check=$!
++wait "$!" || true
+ start_check file-size read_unformatted check_file_size
+ file_size_check=$!
++wait "$!" || true
+ start_check lint check_lint
+ lint_check=$!
++wait "$!" || true
+ start_check types check_types
+ types_check=$!
++wait "$!" || true
+ start_check fallow check_fallow
+ fallow_check=$!
+ 

@@ -1,0 +1,14 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -61,10 +61,6 @@ check_processes() {
+ 
+ clean_up() {
+   trap '' HUP INT TERM
+-  if [ -n "$checks_running" ]; then
+-    kill -TERM $(check_processes) 2>/dev/null || true
+-    wait || true
+-  fi
+   [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index"
+   [ -z "$scratch" ] || rm -rf -- "$scratch"
+ }

@@ -4,6 +4,8 @@ The template's pre-commit hook refuses a commit whose staged files break a
 gate: a name the names check refuses, a Biome format difference, a lint error
 such as a comment, a type error in the staged tree, a file over the token
 limit, or a new Fallow problem.
+The hook formats the staged files first, then runs the other checks side by
+side and prints every failure, each whole, in one fixed order.
 Each refusal ends with its repair and how to know it is done. `bun install`
 turns the hook on through the `prepare` script.
 

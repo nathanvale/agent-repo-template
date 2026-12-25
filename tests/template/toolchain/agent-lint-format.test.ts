@@ -59,15 +59,15 @@ function readBiomeVcs(path: string): {
 }
 
 test("package.json and generated-repository/settings/package.json carry no ESLint --cache flag", () => {
-  for (const manifest of [
-    "package.json",
-    "generated-repository/settings/package.json",
-  ]) {
+  for (const [manifest, workers] of [
+    ["package.json", "--concurrency 2 "],
+    ["generated-repository/settings/package.json", "--concurrency off "],
+  ] as const) {
     const parsed = JSON.parse(readFileSync(join(root, manifest), "utf8")) as {
       scripts: Record<string, string>;
     };
     expect(parsed.scripts.lint).not.toContain("--cache");
-    expect(parsed.scripts.lint).toContain("--concurrency auto");
+    expect(parsed.scripts.lint).toContain(workers);
     expect(parsed.scripts.lint).toContain(
       "--suppressions-location recorded-hits/eslint-suppressions.json",
     );

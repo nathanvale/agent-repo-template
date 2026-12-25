@@ -159,7 +159,7 @@ jobs:
           path: tests/test-timings.json
           if-no-files-found: ignore
       - name: Upload shard JUnit test report
-        if: always() && steps.passed.outputs.passed != 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results-${{ matrix.shard }}

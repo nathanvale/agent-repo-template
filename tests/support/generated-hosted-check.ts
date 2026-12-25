@@ -368,7 +368,7 @@ const EXPECTED_STEP_SUMMARY = [
   {
     ...NO_STEP_FIELDS,
     uses: UPLOAD_ARTIFACT,
-    if: `always() && ${NOT_PASSED}`,
+    if: "always()",
   },
   {
     ...NO_STEP_FIELDS,
@@ -434,7 +434,7 @@ function jobProblems(
   const misePin = pins.actions.get(MISE_ACTION);
   if (!Bun.deepEquals(validSteps.map(stepSummary), EXPECTED_STEP_SUMMARY))
     problems.push(
-      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME} before build and test so a slow test suite cannot starve them, on pull requests ${NAME_COMMITS} and a lookup of their earlier pass that skips the test steps after it, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always() && ${NOT_PASSED}), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the in-process functions check (${IN_PROCESS_FUNCTIONS_CHECK}) on pull requests with BASE ${TEST_COUNTS_BASE}, a cache save that records the pass, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
+      `${where} job check must run ${checkoutPin ?? CHECKOUT_ACTION} with fetch-depth: 0, ${misePin ?? MISE_ACTION}, the D15 failure step, bun install --frozen-lockfile, ${ADVISORY_AUDIT}, ${STATIC_CHECKS}, the branch checks (bun run check:branch) with BASE ${GROWTH_BASE} and EVENT_NAME ${GROWTH_EVENT_NAME} before build and test so a slow test suite cannot starve them, on pull requests ${NAME_COMMITS} and a lookup of their earlier pass that skips the test steps after it, Turborepo build and test (${TURBO_TASKS}), upload the JUnit report (${UPLOAD_ARTIFACT} with if: always()), the dropped-tests check (bun run check:test-counts) on pull requests with BASE ${TEST_COUNTS_BASE}, the in-process functions check (${IN_PROCESS_FUNCTIONS_CHECK}) on pull requests with BASE ${TEST_COUNTS_BASE}, a cache save that records the pass, and the cache restore and save from main only (${CACHE_RESTORE}, ${CACHE_SAVE}). Repair: match those steps in order in generated-repository/hosted-check/ci.yml.`,
     );
   return problems;
 }

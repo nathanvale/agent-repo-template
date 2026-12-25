@@ -42,6 +42,12 @@ const faultResultStore = "${{ runner.temp }}/fault-result-store";
 const faultResultsKey =
   "fault-results-${{ github.run_id }}-${{ github.run_attempt }}";
 
+const notPassed =
+  "!endsWith(steps.earlier.outputs.cache-matched-key, '-success')";
+const unlessPassed = `\${{ ${notPassed} }}`;
+const results = "${{ steps.commit.outputs.results }}";
+const resultFolder = "${{ runner.temp }}/fault-replay-result";
+
 describe("the hosted check", () => {
   test("the fault replay job runs on pull requests with read-only permissions, full history, frozen install, KERNEL_REPOSITORY, BASE_REF from github.base_ref, and merge-base selection", () => {
     const job = jobOf("ci.yml", "fault-replay");
@@ -199,7 +205,7 @@ describe("the hosted check", () => {
     ]);
   });
 
-  test("the fault replay nightly workflow runs once a day and on demand on main with read-only permissions, full history, KERNEL_REPOSITORY, a ninety-minute bound, and a fresh full replay that restores and saves no Fault result store", () => {
+  test("the fault replay nightly workflow runs once a day and on demand on main with read-only permissions, full history, KERNEL_REPOSITORY, a ninety-minute bound, and a fresh full replay that reads no Fault result store and is skipped only on a night whose commit's newest result that week is a pass", () => {
     const workflow = workflowOf("fault-replay-nightly.yml");
     const job = jobOf("fault-replay-nightly.yml", "fault-replay-nightly");
     expect([
@@ -229,7 +235,34 @@ describe("the hosted check", () => {
     expect(job.steps).toEqual([
       { uses: "actions/checkout@v4", with: { "fetch-depth": 0 } },
       {
+        name: "Name the commit and the week this replay proves",
+        id: "commit",
+        run: 'mkdir -p "$RUNNER_TEMP/fault-replay-result"\ngit rev-parse HEAD > "$RUNNER_TEMP/fault-replay-result/commit"\necho "results=fault-replay-result-$(date -u +%G-%V)-$(git rev-parse HEAD)-" >> "$GITHUB_OUTPUT"\n',
+      },
+      {
+        name: "Look for the newest result on this commit this week",
+        id: "earlier",
+        if: "github.event_name == 'schedule' && github.run_attempt == 1",
+        uses: "actions/cache/restore@v4",
+        with: {
+          path: resultFolder,
+          key: `${results}\${{ github.run_id }}`,
+          "restore-keys": results,
+          "lookup-only": true,
+        },
+      },
+      {
+        name: "Record that this replay started, so one that ends with no verdict withdraws an earlier pass",
+        if: unlessPassed,
+        uses: "actions/cache/save@v4",
+        with: {
+          path: resultFolder,
+          key: `${results}\${{ github.run_id }}-\${{ github.run_attempt }}-started`,
+        },
+      },
+      {
         id: "mise-install",
+        if: unlessPassed,
         uses: "jdx/mise-action@v5",
         with: { version: "2026.12.4", cache: false },
       },
@@ -238,9 +271,18 @@ describe("the hosted check", () => {
         if: "failure() && steps.mise-install.outcome == 'failure'",
         run: 'echo "D15: mise setup failed. Check the mise-install step output above; if mise.lock is out of date, run: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2\nexit 1\n',
       },
-      { run: "bun install --frozen-lockfile" },
-      { uses: sibling },
-      { run: "bun run fault-replay --fresh" },
+      { run: "bun install --frozen-lockfile", if: unlessPassed },
+      { uses: sibling, if: unlessPassed },
+      { run: "bun run fault-replay --fresh", if: unlessPassed },
+      {
+        name: "Record this replay's result, so a later failure withdraws an earlier pass",
+        if: `always() && steps.commit.outputs.results != '' && ${notPassed}`,
+        uses: "actions/cache/save@v4",
+        with: {
+          path: resultFolder,
+          key: `${results}\${{ github.run_id }}-\${{ github.run_attempt }}-\${{ job.status }}`,
+        },
+      },
     ]);
   });
 });

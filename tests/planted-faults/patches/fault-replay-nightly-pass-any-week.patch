@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -35,7 +35,7 @@ jobs:
+         run: |
+           mkdir -p "$RUNNER_TEMP/fault-replay-result"
+           git rev-parse HEAD > "$RUNNER_TEMP/fault-replay-result/commit"
+-          echo "results=fault-replay-result-$(date -u +%G-%V)-$(git rev-parse HEAD)-" >> "$GITHUB_OUTPUT"
++          echo "results=fault-replay-result-$(git rev-parse HEAD)-" >> "$GITHUB_OUTPUT"
+       - name: Look for the newest result on this commit this week
+         id: earlier
+         if: github.event_name == 'schedule' && github.run_attempt == 1

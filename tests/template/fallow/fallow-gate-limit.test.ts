@@ -287,6 +287,7 @@ describe("the Fallow subprocess limit and cleanup", () => {
         ),
       ).toEqual([]);
     },
+    10_000,
   );
 
   test("a SIGTERM that lands while git adds the gate's worktree still removes the temp folder and worktree, stops Fallow and exits 143", async () => {

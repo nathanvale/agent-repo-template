@@ -67,7 +67,7 @@ await_line() {
   tries=0
   until grep -qx "$1" "$STEPS"; do
     tries=$((tries + 1))
-    if [ "$tries" -gt 200 ]; then
+    if [ "$tries" -gt 200 ] || grep -q "never saw" "$STEPS"; then
       echo "$name never saw: $1" >> "$STEPS"
       exit 1
     fi
@@ -78,6 +78,12 @@ echo "start $name" >> "$STEPS"
 [ "$name" = format ] || [ "$(grep -c "^start" "$STEPS")" -le "$SIDE_BY_SIDE" ] || echo "all started" >> "$STEPS"
 git show ":${sourcePath}" > "$STEPS.$name"
 echo "\${GIT_OPTIONAL_LOCKS:-unset}" > "$STEPS.$name.locks"
+lock=
+if [ "$name" = fallow ] && [ -n "\${HOLD_LOCK_UNTIL:-}" ]; then
+  lock="$(git rev-parse --git-path index).lock"
+  : > "$lock"
+  echo "locked" >> "$STEPS"
+fi
 [ "$name" = format ] || await_line "all started"
 case " \${KILLED:-} " in *" $name "*) kill -KILL $$ ;; esac
 case " \${REFUSED:-} " in
@@ -89,10 +95,7 @@ case " \${REFUSED:-} " in
     exit 1
     ;;
 esac
-if [ "$name" = fallow ] && [ -n "\${HOLD_LOCK_UNTIL:-}" ]; then
-  lock="$(git rev-parse --git-path index).lock"
-  : > "$lock"
-  echo "locked" >> "$STEPS"
+if [ -n "$lock" ]; then
   await_line "$HOLD_LOCK_UNTIL"
   rm "$lock"
 fi
@@ -116,6 +119,15 @@ const bunStub = `case "$*" in
   *) exec "$REAL_BUN" "$@" ;;
 esac`;
 
+const gitStub = `if [ "$1" = write-tree ] && [ -n "\${HOLD_LOCK_UNTIL:-}" ]; then
+  tries=0
+  until grep -qx locked "$STEPS" || [ "$tries" -gt 200 ]; do
+    tries=$((tries + 1))
+    sleep 0.05
+  done
+fi
+exec "$REAL_GIT" "$@"`;
+
 function stagedChange(hook: Hook) {
   const outer = folder("side-by-side-");
   const root = join(outer, "repository");
@@ -127,6 +139,7 @@ function stagedChange(hook: Hook) {
   write(outer, "steps.txt", "");
   const step = writeExecutable(outer, "step", stepScript);
   writeExecutable(tools, "bun", bunStub);
+  writeExecutable(tools, "git", gitStub);
   mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
   for (const [tool, name] of [
     ["biome", "format"],
@@ -165,6 +178,7 @@ function stagedChange(hook: Hook) {
     SIDE_BY_SIDE: String(hook.sideBySide.length),
     FORMATTED: formatted,
     REAL_BUN: process.execPath,
+    REAL_GIT: Bun.which("git") ?? "git",
     GATE: join(repository, "generated-repository/scripts/check-fallow-gate.ts"),
   };
   return {
@@ -312,7 +326,11 @@ describe.each(hooks)("$hook runs its checks side by side", (hook) => {
     async () => {
       const change = stagedChange(hook);
       const last = hook === templateHook ? "types" : "lint";
-      const done = await change.commit({ HOLD_LOCK_UNTIL: `end ${last}` });
+      const done = await spawnBounded([".githooks/pre-commit"], {
+        cwd: change.root,
+        env: { ...change.env, HOLD_LOCK_UNTIL: `end ${last}` },
+        processGroup: true,
+      });
       expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(0);
       expect(change.lines()).toContain("locked");
       for (const name of hook.sideBySide)

@@ -1,16 +1,23 @@
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import ts from "typescript";
 import { jsonObject } from "./turbo-fixture.ts";
 
 const TURBO_EXTENDS = "$TURBO_EXTENDS$";
 const TURBO_DEFAULT = "$TURBO_DEFAULT$";
 const TURBO_ROOT_PREFIX = "$TURBO_ROOT$/";
+const PLACEHOLDER_SEGMENT = "probe";
+const CHANGESET_PROBE_PATH = `.changeset/${PLACEHOLDER_SEGMENT}.md`;
 
 export type TurboInputsConfig = {
   readonly rootTestInputs: readonly string[];
   readonly packageTestInputs: readonly string[];
   readonly globalDependencies: readonly string[];
 };
+
+type RootBinding =
+  | { readonly kind: "root" }
+  | { readonly kind: "subpath"; readonly path: string };
 
 type RootRead =
   | { readonly kind: "path"; readonly file: string; readonly path: string }
@@ -30,7 +37,7 @@ type SourceContext = {
   readonly constants: ReadonlyMap<string, string>;
   readonly changesetReaders: ReadonlySet<string>;
   readonly guardedPrefixes: ReadonlyMap<string, string>;
-  readonly rootVars: ReadonlyMap<string, string>;
+  readonly rootVars: ReadonlyMap<string, RootBinding>;
 };
 
 function stringArray(value: unknown): readonly string[] {
@@ -59,10 +66,10 @@ export function readTurboInputs(
 }
 
 function normalizePosix(segments: readonly string[]): string {
-  return segments
-    .flatMap((segment) => segment.split("/"))
-    .filter((segment) => segment !== "" && segment !== ".")
-    .join("/");
+  const joined = segments.filter((segment) => segment !== "").join("/");
+  if (joined === "") return "";
+  const normalized = posix.normalize(joined).replace(/^\/+/, "");
+  return normalized === "." ? "" : normalized;
 }
 
 function resolveStringExpression(
@@ -176,35 +183,33 @@ function isRepositoryRootCall(node: ts.Expression): boolean {
   );
 }
 
-function joinBasePrefix(
+function joinBaseBinding(
   first: ts.Expression,
-  rootVars: ReadonlyMap<string, string>,
-): string | undefined {
-  if (ts.isIdentifier(first) && rootVars.has(first.text)) {
-    return rootVars.get(first.text);
-  }
-  if (isRepositoryRootCall(first)) return "";
+  rootVars: ReadonlyMap<string, RootBinding>,
+): RootBinding | undefined {
+  if (ts.isIdentifier(first)) return rootVars.get(first.text);
+  if (isRepositoryRootCall(first)) return { kind: "root" };
   return undefined;
 }
 
 function resolveJoinCall(
   call: ts.CallExpression,
-  rootVars: ReadonlyMap<string, string>,
+  rootVars: ReadonlyMap<string, RootBinding>,
   constants: ReadonlyMap<string, string>,
 ): JoinResolution {
   const [first, ...rest] = call.arguments;
   if (!isPathJoinCallee(call.expression) || first === undefined) {
     return { matched: false };
   }
-  const basePrefix = joinBasePrefix(first, rootVars);
-  if (basePrefix === undefined) return { matched: false };
-  const segments: string[] = basePrefix === "" ? [] : [basePrefix];
+  const base = joinBaseBinding(first, rootVars);
+  if (base === undefined) return { matched: false };
+  const segments: string[] = base.kind === "subpath" ? [base.path] : [];
   for (const arg of rest) {
     const resolved = resolveStringExpression(arg, constants);
     if (resolved !== undefined) {
       segments.push(resolved);
     } else if (segments.length > 0) {
-      segments.push("probe");
+      segments.push(PLACEHOLDER_SEGMENT);
     } else {
       return { matched: true, path: undefined };
     }
@@ -241,8 +246,8 @@ function collectGuardedPrefixIdentifiers(
 function collectRootBindings(
   source: ts.SourceFile,
   constants: ReadonlyMap<string, string>,
-): ReadonlyMap<string, string> {
-  const rootVars = new Map<string, string>();
+): ReadonlyMap<string, RootBinding> {
+  const rootVars = new Map<string, RootBinding>();
   const visit = (node: ts.Node): void => {
     if (
       ts.isVariableDeclaration(node) &&
@@ -251,11 +256,11 @@ function collectRootBindings(
       ts.isCallExpression(node.initializer)
     ) {
       if (isRepositoryRootCall(node.initializer)) {
-        rootVars.set(node.name.text, "");
+        rootVars.set(node.name.text, { kind: "root" });
       } else {
         const joined = resolveJoinCall(node.initializer, rootVars, constants);
-        if (joined.matched && joined.path !== undefined) {
-          rootVars.set(node.name.text, joined.path);
+        if (joined.matched && joined.path !== undefined && joined.path !== "") {
+          rootVars.set(node.name.text, { kind: "subpath", path: joined.path });
         }
       }
     }
@@ -282,7 +287,7 @@ function readFromJoinCall(
     return {
       kind: "path",
       file: context.file,
-      path: normalizePosix([guarded, "probe"]),
+      path: normalizePosix([guarded, PLACEHOLDER_SEGMENT]),
     };
   }
   return {
@@ -298,7 +303,8 @@ function readFromRootConsumer(
 ): RootRead | undefined {
   const usesRootArg = node.arguments.some(
     (arg) =>
-      (ts.isIdentifier(arg) && context.rootVars.get(arg.text) === "") ||
+      (ts.isIdentifier(arg) &&
+        context.rootVars.get(arg.text)?.kind === "root") ||
       isRepositoryRootCall(arg),
   );
   if (!usesRootArg) return undefined;
@@ -306,7 +312,7 @@ function readFromRootConsumer(
     ts.isIdentifier(node.expression) &&
     context.changesetReaders.has(node.expression.text)
   ) {
-    return { kind: "path", file: context.file, path: ".changeset/probe.md" };
+    return { kind: "path", file: context.file, path: CHANGESET_PROBE_PATH };
   }
   return {
     kind: "unknown",

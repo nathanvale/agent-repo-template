@@ -1,7 +1,7 @@
 diff --git a/generated-repository/overlay/packages/repository-checks/turbo.json b/generated-repository/overlay/packages/repository-checks/turbo.json
 --- a/generated-repository/overlay/packages/repository-checks/turbo.json
 +++ b/generated-repository/overlay/packages/repository-checks/turbo.json
-@@ -5,7 +5,6 @@
+@@ -5,8 +5,7 @@
      "test": {
        "dependsOn": ["$TURBO_EXTENDS$", "^build"],
        "inputs": [

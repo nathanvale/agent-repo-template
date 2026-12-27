@@ -257,17 +257,12 @@
       "approved": "#513"
     },
     "src/commits/commits.ts": {
-      "unhit": 9,
+      "unhit": 6,
       "reason": "#513",
       "approved": "#513"
     },
     "src/commits/labels.ts": {
       "unhit": 5,
-      "reason": "#513",
-      "approved": "#513"
-    },
-    "src/commits/message.ts": {
-      "unhit": 2,
       "reason": "#513",
       "approved": "#513"
     },

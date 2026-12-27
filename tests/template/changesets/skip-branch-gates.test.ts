@@ -192,12 +192,19 @@ test(
   "Case 3: a non-main branch with local main and no origin/main runs branch gates against the local main merge base",
   async () => {
     const repo = repository(false);
-    const mainSha = git(repo, "rev-parse", "HEAD");
+    const first = git(repo, "rev-parse", "HEAD");
+    const { sha: mainSha } = commitIn(repo, "feat: second commit on main", {
+      "main.txt": "two\n",
+    });
+    expect(mainSha).not.toBe(first);
     git(repo, "switch", "--quiet", "-c", "feature");
     commitIn(repo, "feat: branch work", { "feature.txt": "work\n" });
     const run = await runSkip(repo);
     expect(run.exit, run.stderr).toBe(0);
     expect(run.stdout).toContain(`BRANCH_GATES_RAN:${mainSha}`);
+    expect(run.stderr).toContain(
+      `the branch gates compare with the local main merge base ${mainSha}`,
+    );
   },
   processWatchdog(2),
 );

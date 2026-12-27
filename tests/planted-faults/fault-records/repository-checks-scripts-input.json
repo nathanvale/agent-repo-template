@@ -1,0 +1,7 @@
+{
+  "id": "repository-checks-scripts-input",
+  "patch": "tests/planted-faults/patches/repository-checks-scripts-input.patch",
+  "testFile": "tests/template/turbo/repository-checks-inputs.test.ts",
+  "title": "affected dry run for scripts/check-names\\.ts",
+  "source": "R270: packages/repository-checks test task declares $TURBO_ROOT$/scripts/** input"
+}

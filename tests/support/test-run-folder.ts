@@ -116,4 +116,4 @@ async function guardLateFailures(): Promise<void> {
     );
 }
 
-afterAll(guardLateFailures);
+afterAll(guardLateFailures, { timeout: lateFailureWaitMilliseconds + 1_000 });

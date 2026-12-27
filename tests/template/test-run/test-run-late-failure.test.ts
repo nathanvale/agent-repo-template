@@ -208,3 +208,16 @@ test(
   },
   processWatchdog(1),
 );
+
+test(
+  "a clean run passes when package.json sets a per-test timeout shorter than the late failure wait",
+  async () => {
+    const run = await runSpecimen({
+      "package.json": `${JSON.stringify({ testRun: { testTimeoutMilliseconds: 300 } })}\n`,
+      "tests/a.test.ts": fastPassing,
+      "tests/b.test.ts": fastPassing,
+    });
+    expect(run.exit, runOutput(run)).toBe(0);
+  },
+  processWatchdog(1),
+);

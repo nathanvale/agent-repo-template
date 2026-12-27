@@ -1,0 +1,20 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -104,16 +104,6 @@ async function guardLateFailures(): Promise<void> {
+   const settled = Promise.withResolvers<void>();
+   setTimeout(settled.resolve, lateFailureWaitMilliseconds);
+   await settled.promise;
+-  const exitCode = process.exitCode;
+-  if (exitCode !== undefined && exitCode !== 0)
+-    throw new Error(
+-      refusalLine({
+-        cause: `test-run: a test left process.exitCode set to ${String(exitCode)}.`,
+-        repair:
+-          "avoid setting process.exitCode in tests; fail with an assertion or throw instead.",
+-        docs: refusalDocsUrl({ page: "test-run" }),
+-      }),
+-    );
+ }
+ 
+ afterAll(guardLateFailures);

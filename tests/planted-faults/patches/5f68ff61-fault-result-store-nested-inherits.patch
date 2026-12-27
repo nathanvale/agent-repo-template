@@ -1,11 +1,12 @@
 diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
 --- a/src/planted-faults/replay.ts
 +++ b/src/planted-faults/replay.ts
-@@ -93,7 +93,6 @@
+@@ -79,7 +79,7 @@
        : await runWithOwnTools(argv, cwd, active, {
            limitMilliseconds,
            without,
--          overrides: isolated,
+-          overrides: { ...overrides, ...isolated },
++          overrides,
          });
    haltIfStopped(id);
    const shown = argv.filter((arg) => !arg.startsWith("--reporter")).join(" ");

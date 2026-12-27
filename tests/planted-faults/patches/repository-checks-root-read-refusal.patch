@@ -1,0 +1,14 @@
+diff --git a/tests/support/repository-checks-root-reads-source.ts b/tests/support/repository-checks-root-reads-source.ts
+--- a/tests/support/repository-checks-root-reads-source.ts
++++ b/tests/support/repository-checks-root-reads-source.ts
+@@ -407,10 +407,9 @@
+   const binding = lookupBinding(scope, node.text);
+   if (
+     binding !== undefined &&
+     binding.kind !== "other" &&
+     binding.kind !== "namespace"
+   ) {
+-    pushUnknown(context, node, expressionSnippet(node, context.source));
+   }
+   return true;
+ }

@@ -37,6 +37,7 @@ export type TaskRow = {
   readonly hash: string;
   readonly cacheStatus: string;
   readonly noOp: boolean;
+  readonly exitCode: number | undefined;
 };
 
 export type TaskRows = ReadonlyMap<string, TaskRow>;
@@ -173,6 +174,7 @@ function taskRows(report: unknown, source: string): TaskRows {
   return new Map(
     tasks.map((task: unknown) => {
       const taskId = String(field(task, "taskId"));
+      const rawExit = field(field(task, "execution"), "exitCode");
       return [
         taskId,
         {
@@ -180,6 +182,7 @@ function taskRows(report: unknown, source: string): TaskRows {
           hash: String(field(task, "hash")),
           cacheStatus: String(field(field(task, "cache"), "status")),
           noOp: field(task, "command") === "<NONEXISTENT>",
+          exitCode: typeof rawExit === "number" ? rawExit : undefined,
         },
       ];
     }),
@@ -199,7 +202,7 @@ export function dryRun(
   return taskRows(JSON.parse(outcome.stdout), "turbo --dry=json output");
 }
 
-export function summarizedRun(
+export function summarizedOutcome(
   root: string,
   args: readonly string[],
   env: Environment = {},
@@ -209,13 +212,26 @@ export function summarizedRun(
     ["run", ...args, "--summarize", "--output-logs=errors-only"],
     env,
   );
-  const summary = summaryLine.exec(outcome.stdout)?.[1];
-  if (outcome.exitCode !== 0 || summary === undefined)
+  const summary = summaryLine.exec(`${outcome.stdout}\n${outcome.stderr}`)?.[1];
+  if (summary === undefined)
     throw new Error(
-      `turbo run ${args.join(" ")} --summarize exited ${outcome.exitCode} in ${root}: ${outcome.stdout}${outcome.stderr}`,
+      `turbo run ${args.join(" ")} --summarize wrote no summary in ${root} (exit ${outcome.exitCode}): ${outcome.stdout}${outcome.stderr}`,
     );
   return {
     outcome,
     tasks: taskRows(JSON.parse(readFileSync(summary, "utf8")), summary),
   };
+}
+
+export function summarizedRun(
+  root: string,
+  args: readonly string[],
+  env: Environment = {},
+): { readonly outcome: ProcessOutcome; readonly tasks: TaskRows } {
+  const result = summarizedOutcome(root, args, env);
+  if (result.outcome.exitCode !== 0)
+    throw new Error(
+      `turbo run ${args.join(" ")} --summarize exited ${result.outcome.exitCode} in ${root}: ${result.outcome.stdout}${result.outcome.stderr}`,
+    );
+  return result;
 }

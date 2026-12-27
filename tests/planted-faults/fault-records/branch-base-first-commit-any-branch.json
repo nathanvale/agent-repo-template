@@ -1,0 +1,7 @@
+{
+  "id": "branch-base-first-commit-any-branch",
+  "patch": "tests/planted-faults/patches/branch-base-first-commit-any-branch.patch",
+  "testFile": "tests/template/changesets/skip-branch-gates.test.ts",
+  "title": "^Case 4: a master branch with commits and neither origin/main nor local main runs branch gates against the first commit and names it$",
+  "source": "R002 fix(check): compare a new repository on any branch with its first commit"
+}

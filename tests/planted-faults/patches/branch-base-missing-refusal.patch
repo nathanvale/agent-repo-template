@@ -1,19 +1,13 @@
 diff --git a/generated-repository/scripts/branch-base.ts b/generated-repository/scripts/branch-base.ts
+index 548034d5..08474901 100644
 --- a/generated-repository/scripts/branch-base.ts
 +++ b/generated-repository/scripts/branch-base.ts
-@@ -210,11 +210,11 @@ function resolveFromRoots(
-     };
-   if (!onMain)
+@@ -212,7 +212,7 @@ function resolveFromLocalMain(
+ function resolveFromRoots(root: string, headSha: string, env: Env): BranchBase {
+   const shallow = runGit(root, ["rev-parse", "--is-shallow-repository"], env);
+   if (shallow.kind === "refused") return shallow;
+-  if (shallow.kind === "ok" && shallow.stdout === "true")
++  if (shallow.kind === "ok" && shallow.stdout === "never")
      return {
--      kind: "refused",
--      cause:
--        "This branch has commits to compare, but neither origin/main nor local main exists",
-+      kind: "nothing-to-compare",
-+      reason:
-+        "there is nothing to compare yet (only one commit and no origin/main)",
-       repair:
--        "pass the base commit with BASE=<commit>, or push main with git push -u origin main, then run the check again",
-+        "push main with git push -u origin main, or pass BASE=<commit>",
-     };
-   if (roots.length === 1 && roots[0] !== undefined)
-     return { kind: "base", base: roots[0], source: "first-commit" };
+       kind: "refused",
+       cause:

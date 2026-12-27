@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/branch-base.ts b/generated-repository/scripts/branch-base.ts
+index 548034d5..08474901 100644
+--- a/generated-repository/scripts/branch-base.ts
++++ b/generated-repository/scripts/branch-base.ts
+@@ -212,7 +212,7 @@ function resolveFromLocalMain(
+ function resolveFromRoots(root: string, headSha: string, env: Env): BranchBase {
+   const shallow = runGit(root, ["rev-parse", "--is-shallow-repository"], env);
+   if (shallow.kind === "refused") return shallow;
+-  if (shallow.kind === "ok" && shallow.stdout === "true")
++  if (shallow.kind === "ok" && shallow.stdout === "never")
+     return {
+       kind: "refused",
+       cause:

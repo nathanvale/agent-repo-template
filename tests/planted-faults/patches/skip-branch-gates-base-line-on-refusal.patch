@@ -1,0 +1,13 @@
+diff --git a/generated-repository/scripts/skip-branch-gates.ts b/generated-repository/scripts/skip-branch-gates.ts
+index f5f0a0c3..bfeb3e47 100644
+--- a/generated-repository/scripts/skip-branch-gates.ts
++++ b/generated-repository/scripts/skip-branch-gates.ts
+@@ -50,7 +50,7 @@ function runAgainstBase(
+   if (resolved.source !== "local-main" && resolved.source !== "first-commit")
+     return runBranchGates(root, env);
+   const exitCode = runBranchGates(root, { ...env, BASE: resolved.base });
+-  if (exitCode !== 0)
++  if (exitCode !== exitCode)
+     writeStderr(
+       `check:branch: a branch gate refused against ${localBaseLabels[resolved.source]} ${resolved.base}, because origin/main is missing.\n`,
+     );

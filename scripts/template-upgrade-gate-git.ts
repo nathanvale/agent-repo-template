@@ -263,7 +263,11 @@ export async function commitInitialRepository(
   repositoryDir: string,
   env: EnvMap,
 ): Promise<void> {
-  await runGit(repositoryDir, ["init", "--quiet"], env);
+  await runGit(
+    repositoryDir,
+    ["init", "--quiet", "--initial-branch=main"],
+    env,
+  );
   await runGit(repositoryDir, ["add", "--all"], env);
   await runGit(
     repositoryDir,

@@ -1,0 +1,7 @@
+{
+  "id": "check-skip-branch-gates-notice-order",
+  "patch": "tests/planted-faults/patches/check-skip-branch-gates-notice-order.patch",
+  "testFile": "tests/template/changesets/skip-branch-gates.test.ts",
+  "title": "^the real check script prints the incomplete skip notice as its very last line when nothing is comparable$",
+  "source": "R002 feat(check): resolve branch base from local main or first commit when origin/main is missing"
+}

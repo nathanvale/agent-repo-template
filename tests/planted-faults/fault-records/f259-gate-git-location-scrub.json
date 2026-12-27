@@ -3,5 +3,5 @@
   "patch": "tests/planted-faults/patches/f259-gate-git-location-scrub.patch",
   "testFile": "tests/template/fallow/fallow-gate.test.ts",
   "title": "scrubs caller GIT_DIR so another repository cannot redirect the gate",
-  "source": "ticket 259 review PRRT_kwDOUWQWSM6-_Kqq: check-fallow-gate.ts scrubs repository location env vars on every git call"
+  "source": "ticket 259 review PRRT_kwDOUWQWSM6-_Kqq: repository location env vars are scrubbed on every git call; the base lookup moved to branch-base.ts in R002, so the fault is planted there"
 }

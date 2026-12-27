@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-branch-base",
+  "patch": "tests/planted-faults/patches/fallow-gate-branch-base.patch",
+  "testFile": "tests/template/fallow/fallow-gate-branch-base.test.ts",
+  "title": "honours explicit BASE when origin/main is absent and catches committed weakened tests",
+  "source": "R002 feat(check): resolve branch base from local main or first commit when origin/main is missing"
+}

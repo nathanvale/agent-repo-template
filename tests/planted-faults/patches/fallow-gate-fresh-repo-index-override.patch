@@ -1,16 +1,19 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -241,11 +241,11 @@ async function gateStagedTree(
+@@ -245,7 +245,6 @@ async function gateStagedTree(
    say: Written,
    env: Env,
  ): Promise<Finished> {
 -  const override = stagedIndexOverride(root, env);
-   if (!hasRemoteMain(root, env) && !hasHeadCommit(root, env)) {
+   if (
+     !hasHeadCommit(root, env) &&
+     (env.BASE === undefined || env.BASE === "")
+@@ -253,6 +252,7 @@ async function gateStagedTree(
      say(noCommitNotice);
      return { stdout: "", stderr: "", code: 0 };
    }
 +  const override = stagedIndexOverride(root, env);
    const staged = stagedTree(root, env, override);
-   if (!hasRemoteMain(root, env)) {
-     const audit = planGate(root, "HEAD", env);
+   const headPlan = planGate(root, "HEAD", env);
+   if (headPlan.notice !== null) {

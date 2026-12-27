@@ -1,0 +1,7 @@
+{
+  "id": "repository-checks-skills-input",
+  "patch": "tests/planted-faults/patches/repository-checks-skills-input.patch",
+  "testFile": "tests/template/turbo/repository-checks-inputs.test.ts",
+  "title": "affected dry run for \\.agents/skills/agent-cli-kernel/SKILL\\.md",
+  "source": "R270: packages/repository-checks test task declares $TURBO_ROOT$/.agents/skills/** input"
+}

@@ -2,6 +2,7 @@ import { afterAll } from "bun:test";
 import { realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stopLiveGroups } from "./process-runner.ts";
+import { refusalDocsUrl, refusalLine } from "./refusal-entry.ts";
 import { holdTestOutput } from "./quiet-passing-tests.ts";
 import {
   faultResultStoreVariable,
@@ -90,3 +91,29 @@ else
   process.stderr.write(
     "Warning: bun test started without the test-run command of packages/test-support, so child processes can write outside a test run folder, into the system temp folder. bun run test in a package, or bun run test:quick at the root, is the guarded route.\n",
   );
+
+const lateFailureWaitMilliseconds = 1_000;
+
+async function guardLateFailures(): Promise<void> {
+  if (
+    Number.isInteger(testRunProcess) &&
+    testRunProcess > 0 &&
+    runnerGone(testRunProcess)
+  )
+    return;
+  const settled = Promise.withResolvers<void>();
+  setTimeout(settled.resolve, lateFailureWaitMilliseconds);
+  await settled.promise;
+  const exitCode = process.exitCode;
+  if (exitCode !== undefined && exitCode !== 0)
+    throw new Error(
+      refusalLine({
+        cause: `test-run: a test left process.exitCode set to ${String(exitCode)}.`,
+        repair:
+          "avoid setting process.exitCode in tests; fail with an assertion or throw instead.",
+        docs: refusalDocsUrl({ page: "test-run" }),
+      }),
+    );
+}
+
+afterAll(guardLateFailures);

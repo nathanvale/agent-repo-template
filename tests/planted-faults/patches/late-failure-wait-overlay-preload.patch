@@ -1,0 +1,11 @@
+diff --git a/src/planted-faults/late-failure-wait.ts b/src/planted-faults/late-failure-wait.ts
+--- a/src/planted-faults/late-failure-wait.ts
++++ b/src/planted-faults/late-failure-wait.ts
+@@ -7,7 +7,6 @@
+ 
+ const preloadFiles: readonly string[] = [
+   "tests/support/test-run-folder.ts",
+-  "generated-repository/overlay/packages/test-support/src/test-run-folder.ts",
+ ];
+ 
+ export type LateFailureWaitSwitch = {

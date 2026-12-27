@@ -1,0 +1,7 @@
+{
+  "id": "late-failure-wait-replay-keep",
+  "patch": "tests/planted-faults/patches/late-failure-wait-replay-keep.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-late-failure-wait-replay.test.ts",
+  "title": "^fault replay keeps the late failure wait on for a keepLateFailureWait fault, even with the variable already set around it$",
+  "source": "3fd58df5 fix(fault-replay): skip the late failure wait during planted-fault replay"
+}

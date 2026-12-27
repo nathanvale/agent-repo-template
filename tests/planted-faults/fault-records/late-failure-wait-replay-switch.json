@@ -1,0 +1,7 @@
+{
+  "id": "late-failure-wait-replay-switch",
+  "patch": "tests/planted-faults/patches/late-failure-wait-replay-switch.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-late-failure-wait-replay.test.ts",
+  "title": "^fault replay hands each test run a live lease that turns the late failure wait off, and deletes it after the replay$",
+  "source": "3fd58df5 fix(fault-replay): skip the late failure wait during planted-fault replay"
+}

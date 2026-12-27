@@ -1,0 +1,12 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -116,7 +116,7 @@
+   if (!replayLeaseToken.test(token) || !isAbsolute(leasePath)) return false;
+   try {
+     return (
+-      lstatSync(leasePath).isFile() && readFileSync(leasePath, "utf8") === token
++      lstatSync(leasePath) !== undefined && readFileSync(leasePath, "utf8") === token
+     );
+   } catch {
+     return false;

@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, readFileSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { parsePackage } from "../../support/bootstrap-cli-fixture.ts";
-import { ownedFolders, write } from "../../support/fixture-files.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
+import { commitIn, git } from "../../support/git-fixture.ts";
+import { processWatchdog } from "../../support/process.ts";
 import {
-  commitIn,
-  git,
-  gitEnv,
-  inherited,
-  initRepository,
-} from "../../support/git-fixture.ts";
-import { processWatchdog, spawnBounded } from "../../support/process.ts";
+  repository,
+  runCheckScript,
+  runSkip,
+  withScripts,
+} from "../../support/skip-branch-gates-fixture.ts";
 
 const folder = ownedFolders();
 const ROOT = join(import.meta.dir, "../../..");
@@ -19,127 +19,10 @@ const expectedCheckScript =
 const skippedGatesList =
   "(changesets, recorded health sizes, names against the base, commit labels and template-owned paths)";
 
-function withScripts(root: string): string {
-  const files: ReadonlyArray<readonly [string, string]> = [
-    [
-      "scripts/skip-branch-gates.ts",
-      "generated-repository/scripts/skip-branch-gates.ts",
-    ],
-    ["scripts/branch-base.ts", "generated-repository/scripts/branch-base.ts"],
-    [
-      "scripts/fallow-process.ts",
-      "generated-repository/scripts/fallow-process.ts",
-    ],
-    ["scripts/strict-text.ts", "generated-repository/scripts/strict-text.ts"],
-    [
-      "scripts/refusal-entry.ts",
-      "generated-repository/scripts/refusal-entry.ts",
-    ],
-    ["scripts/git-environment.ts", "scripts/git-environment.ts"],
-  ];
-  for (const [into, from] of files) {
-    const source = join(ROOT, from);
-    if (existsSync(source)) write(root, into, readFileSync(source, "utf8"));
-  }
-  const generatedPackage = parsePackage(
-    readFileSync(
-      join(ROOT, "generated-repository/settings/package.json"),
-      "utf8",
-    ),
-  );
-  write(
-    root,
-    "package.json",
-    `${JSON.stringify(
-      {
-        name: "fixture-repo",
-        private: true,
-        scripts: {
-          check: generatedPackage.scripts.check,
-          "check:static": "bun -e \"console.log('STATIC_OK')\"",
-          "check:skip-branch-gates":
-            generatedPackage.scripts["check:skip-branch-gates"],
-          "check:branch":
-            "bun -e \"console.log('BRANCH_GATES_RAN:' + (process.env.BASE ?? '<unset>'))\"",
-        },
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  return root;
-}
-
-function withFakeTurbo(root: string): string {
-  const binDir = join(root, "fake-bin");
-  const turboPath = join(binDir, "turbo");
-  write(
-    root,
-    "fake-bin/turbo",
-    "#!/bin/sh\necho 'Tasks: 2 successful, 2 total'\nexit 0\n",
-  );
-  chmodSync(turboPath, 0o755);
-  return binDir;
-}
-
-function repository(withBase: boolean): string {
-  const repo = join(folder("skip-branch-gates-"), "repo");
-  initRepository(repo);
-  const { sha } = commitIn(repo, "base", { "README.md": "base\n" });
-  if (withBase) git(repo, "update-ref", "refs/remotes/origin/main", sha);
-  return withScripts(repo);
-}
-
-function runSkip(
-  root: string,
-  extra: Readonly<Record<string, string | undefined>> = {},
-  args: readonly string[] = [],
-) {
-  return spawnBounded(
-    [process.execPath, "scripts/skip-branch-gates.ts", ...args],
-    {
-      cwd: root,
-      env: {
-        ...inherited(),
-        ...gitEnv,
-        BASE: undefined,
-        BRANCH_GATES: undefined,
-        NO_COLOR: "1",
-        ...extra,
-      },
-      processGroup: true,
-    },
-  );
-}
-
-function runCheckScript(
-  root: string,
-  extra: Readonly<Record<string, string | undefined>> = {},
-) {
-  const binDir = withFakeTurbo(root);
-  const currentPath = process.env.PATH ?? "";
-  return spawnBounded(
-    ["sh", "-c", '"$1" run check 2>&1', "sh", process.execPath],
-    {
-      cwd: root,
-      env: {
-        ...inherited(),
-        ...gitEnv,
-        PATH: `${binDir}${delimiter}${currentPath}`,
-        BASE: undefined,
-        BRANCH_GATES: undefined,
-        NO_COLOR: "1",
-        ...extra,
-      },
-      processGroup: true,
-    },
-  );
-}
-
 test(
   "a repository with no base skips the branch gates with a notice naming each skipped gate",
   async () => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     const run = await runSkip(repo);
     expect(run.exit, run.stderr).toBe(0);
     expect(run.stdout).toBe("");
@@ -157,7 +40,7 @@ test(
 test(
   "a repository whose base exists runs the branch gates",
   async () => {
-    const run = await runSkip(repository(true));
+    const run = await runSkip(repository(folder, true));
     expect(run.exit, run.stderr).toBe(0);
     expect(run.stdout).toContain("BRANCH_GATES_RAN:<unset>");
   },
@@ -167,7 +50,7 @@ test(
 test(
   "Case 1: an explicit BASE that exists runs the branch gates even with no origin/main",
   async () => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     const head = git(repo, "rev-parse", "HEAD");
     const run = await runSkip(repo, { BASE: head });
     expect(run.exit, run.stderr).toBe(0);
@@ -179,7 +62,7 @@ test(
 test(
   "Case 1: an explicit BASE that does not resolve refuses non-zero with a repair line",
   async () => {
-    const run = await runSkip(repository(true), { BASE: "gone" });
+    const run = await runSkip(repository(folder, true), { BASE: "gone" });
     expect(run.exit, run.stderr).toBe(1);
     expect(run.stderr).toContain("gone");
     expect(run.stderr).toContain("Repair:");
@@ -191,7 +74,7 @@ test(
 test(
   "Case 3: a non-main branch with local main and no origin/main runs branch gates against the local main merge base",
   async () => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     const first = git(repo, "rev-parse", "HEAD");
     const { sha: mainSha } = commitIn(repo, "feat: second commit on main", {
       "main.txt": "two\n",
@@ -212,7 +95,7 @@ test(
 test(
   "Case 4: main with no origin/main and more than one commit runs branch gates against the first commit",
   async () => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     const firstSha = git(repo, "rev-parse", "HEAD");
     commitIn(repo, "feat: second commit", { "second.txt": "two\n" });
     const run = await runSkip(repo);
@@ -225,7 +108,7 @@ test(
 test(
   "Case 5: a non-main branch at local main with nothing to compare skips branch gates and prints the notice",
   async () => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     git(repo, "switch", "--quiet", "-c", "feature");
     const run = await runSkip(repo);
     expect(run.exit, run.stderr).toBe(0);
@@ -242,7 +125,7 @@ test(
 test.each(["topic", "master"])(
   "Case 4: a %s branch with commits and neither origin/main nor local main runs branch gates against the first commit and names it",
   async (branch) => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     const first = git(repo, "rev-parse", "HEAD");
     git(repo, "branch", "-m", "main", branch);
     commitIn(repo, "feat: second commit", { "second.txt": "two\n" });
@@ -260,7 +143,7 @@ test.each(["topic", "master"])(
 test(
   "Case 6: a shallow clone with no origin/main refuses non-zero, naming git fetch --unshallow and BASE=<commit>",
   async () => {
-    const source = repository(false);
+    const source = repository(folder, false);
     commitIn(source, "feat: second commit", { "second.txt": "two\n" });
     commitIn(source, "feat: third commit", { "third.txt": "three\n" });
     const clone = join(folder("skip-branch-gates-shallow-"), "repo");
@@ -281,7 +164,7 @@ test(
 test(
   "Case 6: main with several root commits and no origin/main refuses non-zero naming BASE=<commit>",
   async () => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     git(repo, "switch", "--quiet", "--orphan", "other-root");
     commitIn(repo, "second root", { "other.txt": "other\n" });
     git(repo, "switch", "--quiet", "main");
@@ -305,7 +188,7 @@ test(
 test(
   "Case 6: a non-main branch whose local main shares no history refuses non-zero naming BASE=<commit>",
   async () => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     git(repo, "switch", "--quiet", "--orphan", "orphan-branch");
     commitIn(repo, "orphan root", { "orphan.txt": "orphan\n" });
     commitIn(repo, "orphan second", { "orphan2.txt": "orphan2\n" });
@@ -320,7 +203,7 @@ test(
 test(
   "BRANCH_GATES=required runs the branch gates when the base is missing, so they refuse",
   async () => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     const run = await runSkip(repo, { BRANCH_GATES: "required" });
     expect(run.exit, run.stderr).toBe(0);
     expect(run.stdout).toContain("BRANCH_GATES_RAN:<unset>");
@@ -347,7 +230,7 @@ test(
 test(
   "the real check script prints the incomplete skip notice as its very last line when nothing is comparable",
   async () => {
-    const repo = repository(false);
+    const repo = repository(folder, false);
     const run = await runCheckScript(repo);
     expect(run.exit, `${run.stderr}${run.stdout}`).toBe(0);
     expect(run.stdout).toContain("STATIC_OK");
@@ -502,7 +385,7 @@ describe("topology matrix for branch base resolution", () => {
   test.each(cases.map((entry) => [entry.label, entry] as const))(
     "%s",
     async (_label, entry) => {
-      const repo = repository(false);
+      const repo = repository(folder, false);
       const { env = {}, expected } = entry.setup(repo);
       const run = await runSkip(repo, env);
       switch (expected.kind) {

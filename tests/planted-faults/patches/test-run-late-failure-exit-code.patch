@@ -1,7 +1,7 @@
 diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
 --- a/tests/support/test-run-folder.ts
 +++ b/tests/support/test-run-folder.ts
-@@ -97,15 +97,6 @@ async function guardLateFailures(): Promise<void> {
+@@ -104,16 +104,6 @@ async function guardLateFailures(): Promise<void> {
    const settled = Promise.withResolvers<void>();
    setTimeout(settled.resolve, lateFailureWaitMilliseconds);
    await settled.promise;

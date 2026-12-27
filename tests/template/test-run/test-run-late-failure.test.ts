@@ -169,8 +169,7 @@ test(
     });
     const output = runOutput(run);
     expect(run.exit, output).not.toBe(0);
-    expect(output).toContain("process.exitCode");
-    expect(output).toContain("1");
+    expect(output).toContain("process.exitCode set to 1");
     expect(output).toContain("Repair:");
   },
   processWatchdog(1),

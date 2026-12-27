@@ -1,7 +1,7 @@
 diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
 --- a/tests/support/test-run-folder.ts
 +++ b/tests/support/test-run-folder.ts
-@@ -96,9 +96,6 @@ async function guardLateFailures(): Promise<void> {
+@@ -100,9 +100,6 @@ async function guardLateFailures(): Promise<void> {
      testRunProcess > 0 &&
      runnerGone(testRunProcess)
    )

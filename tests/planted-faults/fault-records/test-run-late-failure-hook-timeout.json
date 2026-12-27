@@ -1,0 +1,7 @@
+{
+  "id": "test-run-late-failure-hook-timeout",
+  "patch": "tests/planted-faults/patches/test-run-late-failure-hook-timeout.patch",
+  "testFile": "tests/template/test-run/test-run-late-failure.test.ts",
+  "title": "^a clean run passes when package.json sets a per-test timeout shorter than the late failure wait$",
+  "source": "fb86e03d fix(test-run): give the late failure guard its own hook timeout"
+}

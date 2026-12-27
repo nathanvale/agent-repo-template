@@ -266,10 +266,9 @@ test(
 );
 
 test(
-  "a bootstrapped repository on master with no remote takes its second and third commits through the hooks and checks them against the first commit",
+  "a bootstrapped repository on master with no remote passes check on its second and third commits, silent about the base",
   async () => {
     const destination = await bootstrapRepository();
-    const first = git(destination, "rev-parse", "HEAD");
     git(destination, "update-ref", "-d", "refs/remotes/origin/main");
     git(destination, "branch", "-m", "main", "master");
     for (const [name, subject] of [
@@ -290,9 +289,7 @@ test(
       generatedCheckBound,
     );
     expect(passed.exitCode, output(passed)).toBe(0);
-    expect(passed.stderr).toContain(
-      `the branch gates compare with the first commit ${first}`,
-    );
+    expect(passed.stderr).not.toContain("check:branch:");
     expect(passed.stderr).not.toContain("Notice: incomplete");
   },
   processWatchdog(4, 1),
@@ -302,6 +299,7 @@ test(
   "a bootstrapped repository on master with no remote refuses a bad name planted in its second commit",
   async () => {
     const destination = await bootstrapRepository();
+    const first = git(destination, "rev-parse", "HEAD");
     git(destination, "update-ref", "-d", "refs/remotes/origin/main");
     git(destination, "branch", "-m", "main", "master");
     const cliPath = join(destination, "src/cli.ts");
@@ -320,6 +318,9 @@ test(
     );
     expect(refused.exitCode, output(refused)).toBe(1);
     expect(refused.stderr).toContain("zorble");
+    expect(refused.stderr).toContain(
+      `check:branch: a branch gate refused against the first commit ${first}, because origin/main is missing.`,
+    );
   },
   processWatchdog(4, 1),
 );

@@ -54,7 +54,7 @@ export function withScripts(root: string): string {
           "check:skip-branch-gates":
             generatedPackage.scripts["check:skip-branch-gates"],
           "check:branch":
-            "bun -e \"console.log('BRANCH_GATES_RAN:' + (process.env.BASE ?? '<unset>'))\"",
+            "bun -e \"console.log('BRANCH_GATES_RAN:' + (process.env.BASE ?? '<unset>')); process.exit(process.env.FAKE_GATE_REFUSES === '1' ? 1 : 0)\"",
         },
       },
       null,

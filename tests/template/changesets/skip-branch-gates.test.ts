@@ -85,8 +85,11 @@ test(
     const run = await runSkip(repo);
     expect(run.exit, run.stderr).toBe(0);
     expect(run.stdout).toContain(`BRANCH_GATES_RAN:${mainSha}`);
-    expect(run.stderr).toContain(
-      `the branch gates compare with the local main merge base ${mainSha}`,
+    expect(run.stderr).not.toContain("check:branch:");
+    const refused = await runSkip(repo, { FAKE_GATE_REFUSES: "1" });
+    expect(refused.exit, refused.stderr).toBe(1);
+    expect(refused.stderr).toContain(
+      `check:branch: a branch gate refused against the local main merge base ${mainSha}, because origin/main is missing.`,
     );
   },
   processWatchdog(2),
@@ -123,7 +126,7 @@ test(
 );
 
 test.each(["topic", "master"])(
-  "Case 4: a %s branch with commits and neither origin/main nor local main runs branch gates against the first commit and names it",
+  "Case 4: a %s branch with commits and neither origin/main nor local main runs branch gates against the first commit, silent on success and naming it on refusal",
   async (branch) => {
     const repo = repository(folder, false);
     const first = git(repo, "rev-parse", "HEAD");
@@ -133,8 +136,11 @@ test.each(["topic", "master"])(
     const run = await runSkip(repo);
     expect(run.exit, run.stderr).toBe(0);
     expect(run.stdout).toContain(`BRANCH_GATES_RAN:${first}`);
-    expect(run.stderr).toContain(
-      `origin/main is missing, so the branch gates compare with the first commit ${first}`,
+    expect(run.stderr).not.toContain("check:branch:");
+    const refused = await runSkip(repo, { FAKE_GATE_REFUSES: "1" });
+    expect(refused.exit, refused.stderr).toBe(1);
+    expect(refused.stderr).toContain(
+      `check:branch: a branch gate refused against the first commit ${first}, because origin/main is missing.`,
     );
   },
   processWatchdog(2),

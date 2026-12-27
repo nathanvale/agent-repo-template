@@ -49,10 +49,12 @@ function runAgainstBase(
 ): number {
   if (resolved.source !== "local-main" && resolved.source !== "first-commit")
     return runBranchGates(root, env);
-  writeStderr(
-    `check:branch: origin/main is missing, so the branch gates compare with ${localBaseLabels[resolved.source]} ${resolved.base}.\n`,
-  );
-  return runBranchGates(root, { ...env, BASE: resolved.base });
+  const exitCode = runBranchGates(root, { ...env, BASE: resolved.base });
+  if (exitCode !== 0)
+    writeStderr(
+      `check:branch: a branch gate refused against ${localBaseLabels[resolved.source]} ${resolved.base}, because origin/main is missing.\n`,
+    );
+  return exitCode;
 }
 
 export function runSkipBranchGates(

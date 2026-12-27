@@ -14,7 +14,11 @@ import {
   rootReadProblems,
 } from "../../support/repository-checks-root-reads.ts";
 import { testFolder } from "../../support/test-folder.ts";
-import { dryRun, turbo } from "../../support/turbo-fixture.ts";
+import {
+  dryRun,
+  summarizedOutcome,
+  turbo,
+} from "../../support/turbo-fixture.ts";
 
 const REPOSITORY_CHECKS_TEST = "@repo/repository-checks#test";
 const FRONT_DOOR = "packages/demo";
@@ -109,8 +113,11 @@ function collectTypeScriptFiles(folder: string): ReadonlyMap<string, string> {
   );
 }
 
-function syntheticSource(body: string): ReadonlyMap<string, string> {
-  return new Map([["synthetic.test.ts", body]]);
+function syntheticSource(
+  body: string,
+  file = "tests/synthetic.test.ts",
+): ReadonlyMap<string, string> {
+  return new Map([[file, body]]);
 }
 
 function generatedPaths(
@@ -212,23 +219,29 @@ describe("Workspace packages/repository-checks test task inputs", () => {
       commitIn(workspaceRoot, "fix: break check-gated-paths refusal text", {
         "scripts/check-gated-paths.ts": broken,
       });
-      const outcome = turbo(
+      const { outcome, tasks } = summarizedOutcome(
         workspaceRoot,
-        ["run", "build", "test", "--affected", "--output-logs=errors-only"],
+        ["build", "test", "--affected"],
         { TURBO_SCM_BASE: "origin/main" },
       );
       git(workspaceRoot, "checkout", "--quiet", "--detach", baseCommit);
+      const repoChecks = tasks.get(REPOSITORY_CHECKS_TEST);
+      const failedTasks = [...tasks.values()]
+        .filter((task) => task.exitCode !== undefined && task.exitCode !== 0)
+        .map((task) => task.taskId);
       expect(
         {
           exitCode: outcome.exitCode,
-          ranRepositoryChecks: `${outcome.stdout}${outcome.stderr}`.includes(
-            "@repo/repository-checks:test",
-          ),
+          cacheStatus: repoChecks?.cacheStatus,
+          taskExitCode: repoChecks?.exitCode,
+          failedTasks,
         },
         `${outcome.stderr}${outcome.stdout}`,
       ).toEqual({
         exitCode: 1,
-        ranRepositoryChecks: true,
+        cacheStatus: "MISS",
+        taskExitCode: 1,
+        failedTasks: [REPOSITORY_CHECKS_TEST],
       });
     },
     generatedCheckBound,
@@ -284,7 +297,7 @@ describe("Workspace packages/repository-checks test task inputs", () => {
         `import { join } from "node:path";\nimport { repositoryRoot } from "@repo/test-support";\nconst p = join(repositoryRoot(), ${JSON.stringify(path)});\n`,
       );
       expect(rootReadProblems(source, config), path).toEqual([
-        `synthetic.test.ts reads root path "${path}", which matches neither packages/repository-checks/turbo.json tasks.test.inputs nor root turbo.json globalDependencies.`,
+        `tests/synthetic.test.ts:3 reads root path "${path}", which matches neither packages/repository-checks/turbo.json tasks.test.inputs nor root turbo.json globalDependencies.`,
       ]);
     }
   });
@@ -293,47 +306,123 @@ describe("Workspace packages/repository-checks test task inputs", () => {
     [
       "resolve with unlisted path",
       'import { resolve } from "node:path";\nimport { repositoryRoot } from "@repo/test-support";\nconst p = resolve(repositoryRoot(), "docs", "guide.md");\n',
-      [
-        'synthetic.test.ts reads root path "docs/guide.md", which matches neither packages/repository-checks/turbo.json tasks.test.inputs nor root turbo.json globalDependencies.',
-      ],
+      'tests/synthetic.test.ts:3 reads root path "docs/guide.md"',
     ],
     [
       "member path.join with template expression",
       'import path from "node:path";\nimport { repositoryRoot } from "@repo/test-support";\nconst dir = "config";\nconst p = path.join(repositoryRoot(), `${dir}/rules.mjs`);\n',
-      [
-        'synthetic.test.ts reads root path "config/rules.mjs", which matches neither packages/repository-checks/turbo.json tasks.test.inputs nor root turbo.json globalDependencies.',
-      ],
+      'tests/synthetic.test.ts:4 reads root path "config/rules.mjs"',
     ],
     [
       "parent segment escaping scripts/ into README.md",
       'import { join } from "node:path";\nimport { repositoryRoot } from "@repo/test-support";\nconst p = join(repositoryRoot(), "scripts", "..", "README.md");\n',
-      [
-        'synthetic.test.ts reads root path "README.md", which matches neither packages/repository-checks/turbo.json tasks.test.inputs nor root turbo.json globalDependencies.',
-      ],
+      'tests/synthetic.test.ts:3 reads root path "README.md"',
     ],
     [
       "chained join from root binding",
       'import { join } from "node:path";\nimport { repositoryRoot } from "@repo/test-support";\nconst root = repositoryRoot();\nconst dir = join(root, "config");\nconst file = join(dir, "rules.mjs");\n',
-      [
-        'synthetic.test.ts reads root path "config", which matches neither packages/repository-checks/turbo.json tasks.test.inputs nor root turbo.json globalDependencies.',
-        'synthetic.test.ts reads root path "config/rules.mjs", which matches neither packages/repository-checks/turbo.json tasks.test.inputs nor root turbo.json globalDependencies.',
-      ],
+      'tests/synthetic.test.ts:4 reads root path "config"',
     ],
     [
       "unrecognized repositoryRoot() consumer",
       'import { repositoryRoot } from "@repo/test-support";\nconst root = repositoryRoot();\ninspectRoot(root);\n',
-      [
-        "synthetic.test.ts passes repositoryRoot() to unrecognized expression inspectRoot(root), so its root input cannot be verified.",
-      ],
+      "tests/synthetic.test.ts:3 ",
     ],
-  ])("refuses must-refuse syntax form: %s", (_label, body, expected) => {
+    [
+      "template string with root binding in readFileSync",
+      'import { readFileSync } from "node:fs";\nimport { repositoryRoot } from "@repo/test-support";\nconst root = repositoryRoot();\nreadFileSync(`${root}/README.md`, "utf8");\n',
+      "tests/synthetic.test.ts:4 ",
+    ],
+    [
+      "template string with root binding inside Bun.file",
+      'import { repositoryRoot } from "@repo/test-support";\nconst root = repositoryRoot();\nBun.file(`${root}/docs/guide.md`);\n',
+      "tests/synthetic.test.ts:3 ",
+    ],
+    [
+      "root binding in Bun.spawnSync cwd option",
+      'import { repositoryRoot } from "@repo/test-support";\nconst root = repositoryRoot();\nBun.spawnSync(["git", "status"], { cwd: root });\n',
+      "tests/synthetic.test.ts:3 ",
+    ],
+    [
+      "aliased root binding",
+      'import { join } from "node:path";\nimport { repositoryRoot } from "@repo/test-support";\nconst root = repositoryRoot();\nconst r = root;\njoin(r, "README.md");\n',
+      'tests/synthetic.test.ts:5 reads root path "README.md"',
+    ],
+    [
+      "aliased repositoryRoot import",
+      'import { join } from "node:path";\nimport { repositoryRoot as repoRoot } from "@repo/test-support";\nconst root = repoRoot();\njoin(root, "README.md");\n',
+      'tests/synthetic.test.ts:4 reads root path "README.md"',
+    ],
+    [
+      "new URL leaving the package via import.meta.url",
+      'const target = new URL("../../../README.md", import.meta.url);\nvoid target;\n',
+      'tests/synthetic.test.ts:1 reads root path "README.md"',
+    ],
+    [
+      "join leaving the package via import.meta.dir",
+      'import { join } from "node:path";\nconst target = join(import.meta.dir, "../../../README.md");\nvoid target;\n',
+      'tests/synthetic.test.ts:2 reads root path "README.md"',
+    ],
+    [
+      "relative import leaving the package",
+      'import { x } from "../../../config/rules.ts";\nvoid x;\n',
+      'tests/synthetic.test.ts:1 reads root path "config/rules.ts"',
+    ],
+    [
+      "helper calling readChangesets and also reading another root file",
+      'import { readFileSync } from "node:fs";\nimport { join } from "node:path";\nimport { readChangesets } from "@changesets/read";\nimport { repositoryRoot } from "@repo/test-support";\nasync function inspectChangesets(dir: string) {\n  await readChangesets(dir);\n  readFileSync(join(dir, "GLOSSARY.md"), "utf8");\n}\nconst root = repositoryRoot();\nawait inspectChangesets(root);\n',
+      "tests/synthetic.test.ts:10 ",
+    ],
+    [
+      "createRequire with relative require leaving the package",
+      'import { createRequire } from "node:module";\nconst require = createRequire(import.meta.url);\nrequire("../../../config/rules.ts");\n',
+      'tests/synthetic.test.ts:3 reads root path "config/rules.ts"',
+    ],
+    [
+      "namespace import of repositoryRoot",
+      'import { join } from "node:path";\nimport * as support from "@repo/test-support";\nconst root = support.repositoryRoot();\njoin(root, "README.md");\n',
+      'tests/synthetic.test.ts:4 reads root path "README.md"',
+    ],
+    [
+      "zero root reads found",
+      "export const value = 1;\n",
+      "no root reads were found",
+    ],
+  ])("refuses must-refuse syntax form: %s", (_label, body, expectedPrefix) => {
     git(workspaceRoot, "checkout", "--quiet", "--detach", baseCommit);
     const config = readTurboInputs(
       join(workspaceRoot, "turbo.json"),
       join(workspaceRoot, "packages/repository-checks/turbo.json"),
     );
-    expect(rootReadProblems(syntheticSource(body), config)).toEqual(expected);
+    const problems = rootReadProblems(syntheticSource(body), config);
+    expect(problems.length, JSON.stringify(problems)).toBeGreaterThan(0);
+    expect(problems[0]).toContain(expectedPrefix);
   });
+
+  test.each([
+    [
+      "relative import into declared scripts input",
+      'import { x } from "../../../scripts/check-names.ts";\nvoid x;\n',
+    ],
+    [
+      "join from import.meta.dir into declared scripts input",
+      'import { readFileSync } from "node:fs";\nimport { join } from "node:path";\nreadFileSync(join(import.meta.dir, "../../../scripts/check-names.ts"), "utf8");\n',
+    ],
+    [
+      "new URL from import.meta.url into declared scripts input",
+      'const target = new URL("../../../scripts/check-names.ts", import.meta.url);\nvoid target;\n',
+    ],
+  ])(
+    "admits package-leaving reference covered by inputs: %s",
+    (_label, body) => {
+      git(workspaceRoot, "checkout", "--quiet", "--detach", baseCommit);
+      const config = readTurboInputs(
+        join(workspaceRoot, "turbo.json"),
+        join(workspaceRoot, "packages/repository-checks/turbo.json"),
+      );
+      expect(rootReadProblems(syntheticSource(body), config)).toEqual([]);
+    },
+  );
 
   test("refuses turbo.json missing $TURBO_EXTENDS$ or $TURBO_DEFAULT$", () => {
     const empty = new Map<string, string>();

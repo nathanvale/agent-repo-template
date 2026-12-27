@@ -1,0 +1,7 @@
+{
+  "id": "repository-checks-root-read-refusal",
+  "patch": "tests/planted-faults/patches/repository-checks-root-read-refusal.patch",
+  "testFile": "tests/template/turbo/repository-checks-inputs.test.ts",
+  "title": "refuses must-refuse syntax form: template string with root binding in readFileSync",
+  "source": "R270 repair 1: fail-closed root-read class check refuses unrecognized root references"
+}

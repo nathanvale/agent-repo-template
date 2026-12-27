@@ -1,0 +1,13 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+index 76590202..3b7d6c04 100644
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -14,7 +14,7 @@ import {
+ } from "../../scripts/test-run.ts";
+ 
+ // The hosted in-process job sets BASE for its own check; fixture repositories resolve their own base.
+-delete process.env.BASE;
++void process.env.BASE;
+ 
+ function real(path: string | undefined): string | undefined {
+   try {

@@ -13,6 +13,9 @@ import {
   testRunProcessVariable,
 } from "./test-run.ts";
 
+// Platform: the GitHub Actions in-process job sets BASE for its whole step, coverage run included.
+delete process.env.BASE;
+
 function real(path: string | undefined): string | undefined {
   try {
     return path === undefined ? undefined : realpathSync.native(path);

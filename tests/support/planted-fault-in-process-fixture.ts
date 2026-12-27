@@ -28,7 +28,13 @@ export function faultId(value: string): Fault["id"] {
     title: "t",
     source: "s",
   };
-  return parseFault(record, "test fault id", "/", () => true).id;
+  return parseFault(
+    record,
+    "test fault id",
+    "/",
+    () => true,
+    () => "",
+  ).id;
 }
 
 export const stepVariable = "FAULT_REPLAY_STEP_SECONDS";

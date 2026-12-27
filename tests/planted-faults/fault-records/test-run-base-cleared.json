@@ -3,5 +3,6 @@
   "patch": "tests/planted-faults/patches/test-run-base-cleared.patch",
   "testFile": "tests/template/test-run/test-run-base-env.test.ts",
   "title": "^a BASE set for a hosted check does not reach the tests, so their fixture repositories resolve their own base$",
-  "source": "R002 fix(test-run): keep a hosted check's BASE out of the tests"
+  "source": "R002 fix(test-run): keep a hosted check's BASE out of the tests",
+  "keepLateFailureWait": true
 }

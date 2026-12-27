@@ -14,6 +14,10 @@ import {
   type FaultResult,
 } from "./fault-result-store.ts";
 import { commitWorkingTreeInScratchIndex, sourceAt } from "./git.ts";
+import {
+  lateFailureWaitSwitch,
+  lateFailureWaitOffVariable,
+} from "./late-failure-wait.ts";
 import { patchTextAt, place, sourceIn } from "./patch.ts";
 import { type Fault, readRecordsOrThrow } from "./records.ts";
 import { formatReport, type Report, replayOutput } from "./replay-report.ts";
@@ -51,6 +55,7 @@ async function step(
   argv: readonly string[],
   limitMilliseconds: number,
   without?: readonly string[],
+  overrides: Readonly<Record<string, string>> = {},
 ) {
   const outcome =
     argv[0] === "git"
@@ -74,7 +79,7 @@ async function step(
       : await runWithOwnTools(argv, cwd, active, {
           limitMilliseconds,
           without,
-          overrides: isolated,
+          overrides: { ...overrides, ...isolated },
         });
   haltIfStopped(id);
   const shown = argv.filter((arg) => !arg.startsWith("--reporter")).join(" ");
@@ -139,9 +144,15 @@ async function replay(
   const patch = patchTextAt(sourceAt(root, commit), root, fault);
   const folder = mkdtempSync(join(tmpdir(), "fault-replay-"));
   const dir = join(folder, "tree");
-  const inTree = (argv: readonly string[], without?: readonly string[]) =>
-    step(fault.id, dir, argv, limitMilliseconds, without);
+  const inTree = (
+    argv: readonly string[],
+    without?: readonly string[],
+    overrides?: Readonly<Record<string, string>>,
+  ) => step(fault.id, dir, argv, limitMilliseconds, without, overrides);
+  let lease: ReturnType<typeof lateFailureWaitSwitch> | undefined;
   try {
+    if (fault.keepLateFailureWait !== true)
+      lease = lateFailureWaitSwitch(folder);
     const added = await step(
       fault.id,
       root,
@@ -180,7 +191,10 @@ async function replay(
       return testRun(
         await inTree(
           [process.execPath, ...testArgs(fault), ...args],
-          ["npm_lifecycle_event"],
+          lease === undefined
+            ? ["npm_lifecycle_event", lateFailureWaitOffVariable]
+            : ["npm_lifecycle_event"],
+          lease?.overrides,
         ),
         report,
       );
@@ -196,6 +210,7 @@ async function replay(
       return { kind: "TIMEOUT", step: error.step };
     throw error;
   } finally {
+    lease?.release();
     await removeWorktree(root, folder, dir, limitMilliseconds);
   }
 }

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { patchChangesLateFailureWait } from "./late-failure-wait.ts";
 
 export const faultRecordsFolder = "tests/planted-faults/fault-records";
 const legacyFaultRecordsPath = "tests/planted-faults/fault-records.json";
@@ -25,6 +26,7 @@ export type Fault = {
   readonly title: string;
   readonly source: string;
   readonly removesBound?: true;
+  readonly keepLateFailureWait?: true;
 };
 
 export type RecordFileListing = {
@@ -56,6 +58,8 @@ const repairFor: { readonly [name in keyof Fault]: string } = {
   source: "name it <fix short sha> <fix subject>.",
   removesBound:
     "write true for a fault whose only symptom is a timeout, or leave it out.",
+  keepLateFailureWait:
+    "write true for a fault whose patch changes the test preload's late failure wait, or whose test needs that wait on to fail; otherwise leave it out.",
 };
 
 export function recordFilePath(id: FaultId): string {
@@ -65,7 +69,8 @@ export function recordFilePath(id: FaultId): string {
 const byCodeUnit = (left: string, right: string): number =>
   left < right ? -1 : left > right ? 1 : 0;
 
-type StringFaultField = Exclude<keyof Fault, "id" | "removesBound">;
+type FlagFaultField = "removesBound" | "keepLateFailureWait";
+type StringFaultField = Exclude<keyof Fault, "id" | FlagFaultField>;
 
 const requiredStringFields: readonly StringFaultField[] = [
   "patch",
@@ -110,18 +115,44 @@ function ownEntries(entry: unknown): ReadonlyMap<string, unknown> {
   return new Map(Object.entries(entry));
 }
 
-function readRemovesBound(
+function readFlags(
   own: ReadonlyMap<string, unknown>,
   where: string,
+  patch: string | undefined,
 ):
-  | { readonly kind: "ok"; readonly removesBound: true | undefined }
+  | {
+      readonly kind: "ok";
+      readonly flags: { readonly [K in FlagFaultField]?: true };
+    }
   | { readonly kind: "refused"; readonly message: string } {
-  const removesBound = own.get("removesBound");
-  if (removesBound === undefined || removesBound === true)
-    return { kind: "ok", removesBound };
+  const flags: { [K in FlagFaultField]?: true } = {};
+  const problems: FlagProblem[] = [];
+  for (const name of ["removesBound", "keepLateFailureWait"] as const) {
+    const value = own.get(name);
+    if (value === true) flags[name] = true;
+    else if (value !== undefined)
+      problems.push({ name, said: `has ${name} ${JSON.stringify(value)}` });
+  }
+  const problem = problems[0] ?? waitFlagProblem(flags, patch);
+  if (problem === undefined) return { kind: "ok", flags };
   return {
     kind: "refused",
-    message: `${where} has removesBound ${JSON.stringify(removesBound)}. Repair: ${repairFor.removesBound}`,
+    message: `${where} ${problem.said}. Repair: ${repairFor[problem.name]}`,
+  };
+}
+
+type FlagProblem = { readonly name: FlagFaultField; readonly said: string };
+
+function waitFlagProblem(
+  flags: { readonly keepLateFailureWait?: true },
+  patch: string | undefined,
+): FlagProblem | undefined {
+  if (flags.keepLateFailureWait === true || patch === undefined)
+    return undefined;
+  if (!patchChangesLateFailureWait(patch)) return undefined;
+  return {
+    name: "keepLateFailureWait",
+    said: "patches the test preload's late failure wait without keepLateFailureWait",
   };
 }
 
@@ -130,6 +161,7 @@ function parseFaultFields(
   where: string,
   root: string,
   exists: (path: string) => boolean,
+  readText: (path: string) => string,
 ):
   | { readonly kind: "ok"; readonly fault: Fault }
   | { readonly kind: "refused"; readonly message: string } {
@@ -142,18 +174,22 @@ function parseFaultFields(
     };
   const strings = readRequiredStrings(own, where);
   if (strings.kind === "refused") return strings;
-  const bound = readRemovesBound(own, where);
-  if (bound.kind === "refused") return bound;
   if (!exists(join(root, strings.fields.testFile)))
     return {
       kind: "refused",
       message: `${where} names testFile ${strings.fields.testFile}, which does not exist. Repair: ${repairFor.testFile}`,
     };
-  const fault: Fault =
-    bound.removesBound === true
-      ? { id: rawId, ...strings.fields, removesBound: true }
-      : { id: rawId, ...strings.fields };
-  return { kind: "ok", fault };
+  const patchPath = join(root, strings.fields.patch);
+  const flags = readFlags(
+    own,
+    where,
+    exists(patchPath) ? readText(patchPath) : undefined,
+  );
+  if (flags.kind === "refused") return flags;
+  return {
+    kind: "ok",
+    fault: { id: rawId, ...strings.fields, ...flags.flags },
+  };
 }
 
 export function parseFault(
@@ -161,8 +197,9 @@ export function parseFault(
   where: string,
   root: string,
   exists: (path: string) => boolean = defaultListing.exists,
+  readText: (path: string) => string = defaultListing.readText,
 ): Fault {
-  const parsed = parseFaultFields(entry, where, root, exists);
+  const parsed = parseFaultFields(entry, where, root, exists, readText);
   switch (parsed.kind) {
     case "ok":
       return parsed.fault;
@@ -204,7 +241,13 @@ function readOneRecord(
       message: `${file} is not valid JSON (${detail}). Repair: fix the JSON syntax in ${file}.`,
     };
   }
-  const result = parseFaultFields(parsed, file, root, files.exists);
+  const result = parseFaultFields(
+    parsed,
+    file,
+    root,
+    files.exists,
+    files.readText,
+  );
   if (result.kind === "refused")
     return { kind: "refused", file, message: result.message };
   const expected = `${result.fault.id}.json`;

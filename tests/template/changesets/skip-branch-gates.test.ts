@@ -232,16 +232,40 @@ test(
   processWatchdog(2),
 );
 
-test(
-  "Case 6: a non-main branch with commits and neither origin/main nor local main refuses non-zero naming BASE=<commit>",
-  async () => {
+test.each(["topic", "master"])(
+  "Case 4: a %s branch with commits and neither origin/main nor local main runs branch gates against the first commit and names it",
+  async (branch) => {
     const repo = repository(false);
-    git(repo, "branch", "-m", "main", "topic");
-    commitIn(repo, "feat: second commit on topic", { "topic.txt": "two\n" });
+    const first = git(repo, "rev-parse", "HEAD");
+    git(repo, "branch", "-m", "main", branch);
+    commitIn(repo, "feat: second commit", { "second.txt": "two\n" });
+    commitIn(repo, "feat: third commit", { "third.txt": "three\n" });
     const run = await runSkip(repo);
+    expect(run.exit, run.stderr).toBe(0);
+    expect(run.stdout).toContain(`BRANCH_GATES_RAN:${first}`);
+    expect(run.stderr).toContain(
+      `origin/main is missing, so the branch gates compare with the first commit ${first}`,
+    );
+  },
+  processWatchdog(2),
+);
+
+test(
+  "Case 6: a shallow clone with no origin/main refuses non-zero, naming git fetch --unshallow and BASE=<commit>",
+  async () => {
+    const source = repository(false);
+    commitIn(source, "feat: second commit", { "second.txt": "two\n" });
+    commitIn(source, "feat: third commit", { "third.txt": "three\n" });
+    const clone = join(folder("skip-branch-gates-shallow-"), "repo");
+    git(source, "clone", "--quiet", "--depth", "1", `file://${source}`, clone);
+    git(clone, "remote", "remove", "origin");
+    git(clone, "branch", "-m", "main", "topic");
+    commitIn(clone, "feat: fourth commit", { "fourth.txt": "four\n" });
+    const run = await runSkip(withScripts(clone));
     expect(run.exit, run.stderr).toBe(1);
+    expect(run.stderr).toContain("shallow");
+    expect(run.stderr).toContain("git fetch --unshallow");
     expect(run.stderr).toContain("BASE=<commit>");
-    expect(run.stderr).toContain("Repair:");
     expect(run.stdout).not.toContain("BRANCH_GATES_RAN");
   },
   processWatchdog(2),
@@ -429,9 +453,10 @@ describe("topology matrix for branch base resolution", () => {
     {
       label: "non-main branch, 2 commits, no local main, no origin/main",
       setup: (repo) => {
+        const first = git(repo, "rev-parse", "HEAD");
         git(repo, "branch", "-m", "main", "topic");
         commitIn(repo, "t2", { "t.txt": "2\n" });
-        return { expected: { kind: "refuses" } };
+        return { expected: { kind: "runs", base: first } };
       },
     },
     {

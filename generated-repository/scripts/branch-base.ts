@@ -209,39 +209,41 @@ function resolveFromLocalMain(
   return { kind: "base", base: merged.stdout, source: "local-main" };
 }
 
-function resolveFromRoots(
-  root: string,
-  headSha: string,
-  onMain: boolean,
-  env: Env,
-): BranchBase {
+function resolveFromRoots(root: string, headSha: string, env: Env): BranchBase {
+  const shallow = runGit(root, ["rev-parse", "--is-shallow-repository"], env);
+  if (shallow.kind === "refused") return shallow;
+  if (shallow.kind === "ok" && shallow.stdout === "true")
+    return {
+      kind: "refused",
+      cause:
+        "This clone is shallow and origin/main is missing, so its oldest commit is not the repository's first commit",
+      repair:
+        "fetch full history with git fetch --unshallow, or pass the base commit with BASE=<commit>, then run the check again",
+    };
   const rootsResult = runGit(
     root,
     ["rev-list", "--max-parents=0", headSha],
     env,
   );
   if (rootsResult.kind === "refused") return rootsResult;
-  const roots =
-    rootsResult.kind === "ok"
-      ? rootsResult.stdout
-          .split("\n")
-          .map((line) => line.trim())
-          .filter((line) => line !== "")
-      : [];
+  if (rootsResult.kind === "failed")
+    return {
+      kind: "refused",
+      cause:
+        "Git could not read this branch's history to find its first commit",
+      repair:
+        "repair the repository history (git fsck names what is missing), or pass the base commit with BASE=<commit>, then run the check again",
+    };
+  const roots = rootsResult.stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
   if (roots.length === 1 && roots[0] === headSha)
     return {
       kind: "nothing-to-compare",
       reason:
         "there is nothing to compare yet (only one commit and no origin/main)",
       repair: "push main with git push -u origin main, or pass BASE=<commit>",
-    };
-  if (!onMain)
-    return {
-      kind: "refused",
-      cause:
-        "This branch has commits to compare, but neither origin/main nor local main exists",
-      repair:
-        "pass the base commit with BASE=<commit>, or push main with git push -u origin main, then run the check again",
     };
   if (roots.length === 1 && roots[0] !== undefined)
     return { kind: "base", base: roots[0], source: "first-commit" };
@@ -266,7 +268,7 @@ function resolveWithoutOriginMain(
     const fromMain = resolveFromLocalMain(root, head, headSha, env);
     if (fromMain !== undefined) return fromMain;
   }
-  return resolveFromRoots(root, headSha, onMain, env);
+  return resolveFromRoots(root, headSha, env);
 }
 
 export function resolveBranchBase(

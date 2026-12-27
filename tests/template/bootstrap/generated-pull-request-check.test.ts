@@ -266,6 +266,65 @@ test(
 );
 
 test(
+  "a bootstrapped repository on master with no remote takes its second and third commits through the hooks and checks them against the first commit",
+  async () => {
+    const destination = await bootstrapRepository();
+    const first = git(destination, "rev-parse", "HEAD");
+    git(destination, "update-ref", "-d", "refs/remotes/origin/main");
+    git(destination, "branch", "-m", "main", "master");
+    for (const [name, subject] of [
+      ["second", "chore: note the second change"],
+      ["third", "chore: note the third change"],
+    ] as const) {
+      await writeFile(
+        join(destination, `.changeset/${name}.md`),
+        await patchChangeset(destination),
+      );
+      git(destination, "add", "--", `.changeset/${name}.md`);
+      git(destination, "commit", "--quiet", "-m", subject);
+    }
+    const passed = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
+    expect(passed.exitCode, output(passed)).toBe(0);
+    expect(passed.stderr).toContain(
+      `the branch gates compare with the first commit ${first}`,
+    );
+    expect(passed.stderr).not.toContain("Notice: incomplete");
+  },
+  processWatchdog(4, 1),
+);
+
+test(
+  "a bootstrapped repository on master with no remote refuses a bad name planted in its second commit",
+  async () => {
+    const destination = await bootstrapRepository();
+    git(destination, "update-ref", "-d", "refs/remotes/origin/main");
+    git(destination, "branch", "-m", "main", "master");
+    const cliPath = join(destination, "src/cli.ts");
+    commitIn(destination, "feat: add bad name", {
+      "src/cli.ts": `${await readFile(cliPath, "utf8")}\nexport const zorbleQuuxMeter = 1;\n`,
+      ".changeset/bad-name.md": await patchChangeset(destination),
+    });
+    commitIn(destination, "chore: a third commit", {
+      ".changeset/third.md": await patchChangeset(destination),
+    });
+    const refused = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
+    expect(refused.exitCode, output(refused)).toBe(1);
+    expect(refused.stderr).toContain("zorble");
+  },
+  processWatchdog(4, 1),
+);
+
+test(
   "a never-pushed repository refuses both changeset entries with a push-first repair and admits an explicit base",
   async () => {
     const destination = await bootstrapRepository();

@@ -36,6 +36,25 @@ function runBranchGates(root: string, env: Env): number {
   return run.exitCode;
 }
 
+const localBaseLabels = {
+  "local-main": "the local main merge base",
+  "first-commit": "the first commit",
+} as const;
+
+function runAgainstBase(
+  root: string,
+  env: Env,
+  resolved: Extract<BranchBase, { kind: "base" }>,
+  writeStderr: (text: string) => void,
+): number {
+  if (resolved.source !== "local-main" && resolved.source !== "first-commit")
+    return runBranchGates(root, env);
+  writeStderr(
+    `check:branch: origin/main is missing, so the branch gates compare with ${localBaseLabels[resolved.source]} ${resolved.base}.\n`,
+  );
+  return runBranchGates(root, { ...env, BASE: resolved.base });
+}
+
 export function runSkipBranchGates(
   args: readonly string[],
   root: string,
@@ -61,13 +80,8 @@ export function runSkipBranchGates(
   }
   const resolved = resolveBranchBase(root, env);
   switch (resolved.kind) {
-    case "base": {
-      const branchEnv =
-        resolved.source === "local-main" || resolved.source === "first-commit"
-          ? { ...env, BASE: resolved.base }
-          : env;
-      return runBranchGates(root, branchEnv);
-    }
+    case "base":
+      return runAgainstBase(root, env, resolved, writeStderr);
     case "nothing-to-compare":
       return 0;
     case "refused":

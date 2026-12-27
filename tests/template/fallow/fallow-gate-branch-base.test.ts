@@ -109,14 +109,19 @@ describe("Fallow gate branch base resolution", () => {
     expect(said).toEqual([]);
   });
 
-  test("refuses with BASE=<commit> repair when a non-main branch has commits and neither origin/main nor local main exists", async () => {
+  test("uses the first commit on a master branch when origin/main and local main are absent", async () => {
     const root = fixture();
-    git(root, "branch", "-m", "main", "topic");
-    commitIn(root, "second commit on topic", { "notes.txt": "second\n" });
-    const { done } = await run(root);
-    expect(done.code, output(done)).toBe(2);
-    expect(done.stderr).toContain("BASE=<commit>");
-    expect(done.stderr).toContain("Repair:");
+    const first = git(root, "rev-parse", "HEAD");
+    git(root, "branch", "-m", "main", "master");
+    commitIn(root, "skip a test on master", {
+      "src/index.test.ts": skippedTest,
+    });
+    const env = cleanEnv();
+    expect(planGate(root, "HEAD", env)).toEqual({ base: first, notice: null });
+    const { done, said } = await run(root, env);
+    expect(done.code, output(done)).toBe(1);
+    expect(done.stdout).toContain("weakened-tests");
+    expect(said).toEqual([]);
   });
 
   test("refuses with BASE=<commit> repair on main with multiple root commits and no origin/main", async () => {

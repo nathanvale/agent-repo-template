@@ -274,6 +274,9 @@ function directInitializerBinding(
   scope: LexicalScope,
   fileDir: string,
 ): ScopeBinding | undefined {
+  if (ts.isCallExpression(init) && isCreateRequireCall(init)) {
+    return { kind: "requireFn" };
+  }
   if (isFactoryReference(init, scope)) return { kind: "factory" };
   if (isImportMetaDir(init)) return { kind: "metaDir", path: fileDir };
   if (ts.isIdentifier(init)) {
@@ -324,10 +327,6 @@ function visitVariableDeclaration(
   const init = node.initializer;
   if (init === undefined) {
     scope.bindings.set(name, { kind: "other" });
-    return;
-  }
-  if (ts.isCallExpression(init) && isCreateRequireCall(init)) {
-    scope.bindings.set(name, { kind: "requireFn" });
     return;
   }
   if (ts.isCallExpression(init) && isFactoryCall(init, scope)) {

@@ -375,8 +375,13 @@ describe("Workspace packages/repository-checks test task inputs", () => {
     ],
     [
       "createRequire with relative require leaving the package",
-      'import { createRequire } from "node:module";\nconst require = createRequire(import.meta.url);\nrequire("../../../config/rules.ts");\n',
+      'import { createRequire } from "node:module";\nconst req = createRequire(import.meta.url);\nreq("../../../config/rules.ts");\n',
       'tests/synthetic.test.ts:3 reads root path "config/rules.ts"',
+    ],
+    [
+      "multi-parameter helper delegating one param to readChangesets and reading another",
+      'import { readFileSync } from "node:fs";\nimport { join } from "node:path";\nimport { readChangesets } from "@changesets/read";\nimport { repositoryRoot } from "@repo/test-support";\nasync function inspectBoth(a: string, b: string) {\n  await readChangesets(a);\n  readFileSync(join(b, "README.md"), "utf8");\n}\nconst root = repositoryRoot();\nawait inspectBoth("/tmp/other", root);\n',
+      "tests/synthetic.test.ts:10 ",
     ],
     [
       "namespace import of repositoryRoot",

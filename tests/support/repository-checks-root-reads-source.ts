@@ -184,7 +184,9 @@ function tryDynamicImportOrRequire(
 ): boolean {
   const isImportOrRequire =
     node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-    (ts.isIdentifier(node.expression) && node.expression.text === "require");
+    (ts.isIdentifier(node.expression) &&
+      (node.expression.text === "require" ||
+        lookupBinding(scope, node.expression.text)?.kind === "requireFn"));
   if (!isImportOrRequire) return false;
   const [first] = node.arguments;
   const resolved =
@@ -322,6 +324,10 @@ function visitVariableDeclaration(
   const init = node.initializer;
   if (init === undefined) {
     scope.bindings.set(name, { kind: "other" });
+    return;
+  }
+  if (ts.isCallExpression(init) && isCreateRequireCall(init)) {
+    scope.bindings.set(name, { kind: "requireFn" });
     return;
   }
   if (ts.isCallExpression(init) && isFactoryCall(init, scope)) {

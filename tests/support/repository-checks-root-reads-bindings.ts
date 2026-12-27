@@ -7,6 +7,7 @@ export const PLACEHOLDER_SEGMENT = "probe";
 export type ScopeBinding =
   | { readonly kind: "factory" }
   | { readonly kind: "namespace" }
+  | { readonly kind: "requireFn" }
   | { readonly kind: "root" }
   | { readonly kind: "subpath"; readonly path: string }
   | { readonly kind: "metaDir"; readonly path: string }
@@ -237,7 +238,7 @@ function functionDelegatesOnlyToReaders(
     ts.forEachChild(node, (child) => scan(child, shadowed));
   };
   scan(fn.body, new Set());
-  return [...delegated].some((name) => !escaped.has(name));
+  return delegated.size === paramNames.size && escaped.size === 0;
 }
 
 export function collectChangesetReaders(

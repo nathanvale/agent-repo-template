@@ -1,11 +1,11 @@
-diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
---- a/generated-repository/scripts/check-fallow-gate.ts
-+++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -69,7 +69,7 @@ function git(
- ): Finished {
-   const result = Bun.spawnSync(["git", ...args], {
+diff --git a/generated-repository/scripts/branch-base.ts b/generated-repository/scripts/branch-base.ts
+--- a/generated-repository/scripts/branch-base.ts
++++ b/generated-repository/scripts/branch-base.ts
+@@ -69,7 +69,7 @@ function isValidRevision(revision: string): boolean {
+ function runGit(root: string, args: readonly string[], env: Env): GitResult {
+   const run = Bun.spawnSync(["git", ...args], {
      cwd: root,
--    env: { ...withoutRepositoryLocation(env), ...gitHardening, ...extra },
+-    env: { ...withoutRepositoryLocation(env), ...gitHardening },
 +    env: { ...env },
      stdout: "pipe",
      stderr: "pipe",

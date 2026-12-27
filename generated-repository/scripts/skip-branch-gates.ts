@@ -1,49 +1,94 @@
-import { gitEnvironment } from "./git-environment.ts";
+import { type BranchBase, resolveBranchBase } from "./branch-base.ts";
+import type { Env } from "./fallow-process.ts";
+import { refusalDocsUrl, refusalLine, runEntry } from "./refusal-entry.ts";
 
-const gitMilliseconds = 4_000;
-const gitMaxBufferBytes = 16 * 1024 * 1024;
-const defaultBase = "origin/main";
-const missingRevision = 1;
+const check = "check:skip-branch-gates";
+const docs = refusalDocsUrl({ page: "entry-refusal" });
+const skippedGates =
+  "(changesets, recorded health sizes, names against the base, commit labels and template-owned paths)";
 
-function isValidRevision(revision: string): boolean {
-  return (
-    revision.length > 0 &&
-    !revision.startsWith("-") &&
-    !/[\0\r\n\s]/.test(revision)
-  );
+function formatSkipNotice(
+  resolved: Extract<BranchBase, { readonly kind: "nothing-to-compare" }>,
+): string {
+  return `Notice: incomplete: branch gates skipped ${skippedGates} because ${resolved.reason}. To run them, ${resolved.repair}; bun run check:pr runs them and refuses without a base.`;
 }
 
 export function skipBranchGatesNotice(
   root: string,
-  env: Readonly<Record<string, string | undefined>>,
+  env: Env,
 ): string | undefined {
   if (env.BRANCH_GATES === "required") return undefined;
-  const base =
-    env.BASE === undefined || env.BASE === "" ? defaultBase : env.BASE;
-  if (!isValidRevision(base)) return undefined;
-  const run = Bun.spawnSync(
-    ["git", "rev-parse", "--verify", "--quiet", `${base}^{commit}`],
-    {
-      cwd: root,
-      env: gitEnvironment(env),
-      stdout: "ignore",
-      stderr: "ignore",
-      timeout: gitMilliseconds,
-      maxBuffer: gitMaxBufferBytes,
-      killSignal: "SIGKILL",
-    },
-  );
-  if (
-    run.exitedDueToTimeout ||
-    (run.signalCode !== null && run.signalCode !== undefined)
-  )
-    return undefined;
-  if (run.exitCode !== missingRevision) return undefined;
-  return `Notice: bun run check skipped the branch gates (changesets, recorded health sizes, names against the base, commit labels and template-owned paths) because the base ${JSON.stringify(base)} is missing. To run them, push main with git push -u origin main, or pass BASE=<commit>; bun run check:pr runs them and refuses without a base.`;
+  const resolved = resolveBranchBase(root, env);
+  return resolved.kind === "nothing-to-compare"
+    ? formatSkipNotice(resolved)
+    : undefined;
 }
 
-if (import.meta.main) {
-  const notice = skipBranchGatesNotice(process.cwd(), process.env);
-  if (notice === undefined) process.exitCode = 1;
-  else process.stderr.write(`${notice}\n`);
+function runBranchGates(root: string, env: Env): number {
+  const run = Bun.spawnSync([process.execPath, "run", "check:branch"], {
+    cwd: root,
+    env: { ...env },
+    stdin: "ignore",
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  if (run.signalCode !== null && run.signalCode !== undefined) return 1;
+  return run.exitCode;
 }
+
+export function runSkipBranchGates(
+  args: readonly string[],
+  root: string,
+  env: Env = process.env,
+  writeStderr: (text: string) => void = (text) => process.stderr.write(text),
+): number {
+  if (args.includes("--notice")) {
+    const notice = skipBranchGatesNotice(root, env);
+    if (notice !== undefined) writeStderr(`${notice}\n`);
+    return 0;
+  }
+  if (env.BRANCH_GATES === "required") {
+    if (env.BASE !== undefined && env.BASE !== "") {
+      const resolved = resolveBranchBase(root, env);
+      if (resolved.kind === "refused") {
+        writeStderr(
+          `${refusalLine({ cause: resolved.cause, repair: resolved.repair, docs })}\n`,
+        );
+        return 1;
+      }
+    }
+    return runBranchGates(root, env);
+  }
+  const resolved = resolveBranchBase(root, env);
+  switch (resolved.kind) {
+    case "base": {
+      const branchEnv =
+        resolved.source === "local-main" || resolved.source === "first-commit"
+          ? { ...env, BASE: resolved.base }
+          : env;
+      return runBranchGates(root, branchEnv);
+    }
+    case "nothing-to-compare":
+      return 0;
+    case "refused":
+      writeStderr(
+        `${refusalLine({ cause: resolved.cause, repair: resolved.repair, docs })}\n`,
+      );
+      return 1;
+    default: {
+      const unhandled: never = resolved;
+      return unhandled;
+    }
+  }
+}
+
+if (import.meta.main)
+  await runEntry(
+    {
+      check,
+      repair:
+        "pass a valid base with BASE=<commit> or push main with git push -u origin main, then run bun run check again from the repository root.",
+      docs,
+    },
+    () => runSkipBranchGates(process.argv.slice(2), process.cwd(), process.env),
+  );

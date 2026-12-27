@@ -36,7 +36,9 @@ function stageGeneratedScripts(root: string): string {
   const scriptsDir = join(root, "scripts");
   mkdirSync(scriptsDir, { recursive: true });
   const generatedScripts = [
+    "branch-base.ts",
     "branch-changes.ts",
+    "fallow-process.ts",
     "strict-text.ts",
     "skip-branch-gates.ts",
     "check-template-owned-paths.ts",

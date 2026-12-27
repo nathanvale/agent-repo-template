@@ -1,13 +1,14 @@
 diff --git a/generated-repository/scripts/skip-branch-gates.ts b/generated-repository/scripts/skip-branch-gates.ts
-index 7dc21c49..3007b95f 100644
 --- a/generated-repository/scripts/skip-branch-gates.ts
 +++ b/generated-repository/scripts/skip-branch-gates.ts
-@@ -2,7 +2,7 @@ import { gitEnvironment } from "./git-environment.ts";
+@@ -19,9 +19,7 @@ export function skipBranchGatesNotice(
+ ): string | undefined {
+   if (env.BRANCH_GATES === "required") return undefined;
+   const resolved = resolveBranchBase(root, env);
+-  return resolved.kind === "nothing-to-compare"
+-    ? formatSkipNotice(resolved)
+-    : undefined;
++  return resolved.kind === "nothing-to-compare" ? undefined : undefined;
+ }
  
- const gitMilliseconds = 4_000;
- const defaultBase = "origin/main";
--const missingRevision = 1;
-+const missingRevision = 128;
- 
- export function skipBranchGatesNotice(
-   root: string,
+ function runBranchGates(root: string, env: Env): number {

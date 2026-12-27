@@ -77,7 +77,7 @@ test(
       await readFile(join(destination, "package.json"), "utf8"),
     ).scripts;
     expect(scripts.check).toBe(
-      "bun run check:static && ( bun run --silent check:skip-branch-gates || bun run check:branch ) && turbo run build test --output-logs=errors-only",
+      "bun run check:static && bun run --silent check:skip-branch-gates && turbo run build test --output-logs=errors-only && bun run --silent check:skip-branch-gates --notice",
     );
     expect(scripts["check:pr"]).toBe("BRANCH_GATES=required bun run check");
     expect(scripts["check:branch"]).toContain("bun run check:changesets");
@@ -220,7 +220,14 @@ test.each([
     );
     expect(passed.exitCode, output(passed)).toBe(0);
     expect(passed.stderr).toContain(
-      'Notice: bun run check skipped the branch gates (changesets, recorded health sizes, names against the base, commit labels and template-owned paths) because the base "origin/main" is missing.',
+      "Notice: incomplete: branch gates skipped (changesets, recorded health sizes, names against the base, commit labels and template-owned paths)",
+    );
+    const stderrLines = passed.stderr
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "");
+    expect(stderrLines.at(-1)).toContain(
+      "Notice: incomplete: branch gates skipped",
     );
     const refused = await runIn(
       destination,
@@ -233,6 +240,29 @@ test.each([
     expect(refused.stderr).not.toContain("Notice:");
   },
   processWatchdog(4, 2),
+);
+
+test(
+  "a bootstrapped repository with no remote refuses a bad name added after the first commit",
+  async () => {
+    const destination = await bootstrapRepository();
+    git(destination, "update-ref", "-d", "refs/remotes/origin/main");
+    const cliPath = join(destination, "src/cli.ts");
+    commitIn(destination, "feat: add bad name", {
+      "src/cli.ts": `${await readFile(cliPath, "utf8")}\nexport const zorbleQuuxMeter = 1;\n`,
+      ".changeset/bad-name.md": await patchChangeset(destination),
+    });
+    const refused = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
+    expect(refused.exitCode, output(refused)).toBe(1);
+    expect(refused.stderr).toContain("zorble");
+    expect(output(refused)).not.toContain("compares with HEAD only");
+  },
+  processWatchdog(4, 1),
 );
 
 test(

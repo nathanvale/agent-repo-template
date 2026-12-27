@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
+import { resolveBranchBase } from "./branch-base.ts";
 import {
   asRecord,
   findAuditReport,
@@ -85,11 +86,6 @@ function git(
   };
 }
 
-function hasRemoteMain(root: string, env: Env = process.env): boolean {
-  const ref = `refs/remotes/${remoteMain}^{commit}`;
-  return git(root, ["rev-parse", "--verify", "--quiet", ref], env).code === 0;
-}
-
 function hasHeadCommit(root: string, env: Env = process.env): boolean {
   return (
     git(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], env)
@@ -116,18 +112,22 @@ export function planGate(
   head: string,
   env: Env = process.env,
 ): GatePlan {
-  if (!hasRemoteMain(root, env))
-    return {
-      base: "HEAD",
-      notice: `${check}: ${remoteMain} is missing, so the Fallow gate compares with HEAD only (this repository has no remote main to compare with). Repair: run git fetch origin main to compare with the merge base.`,
-    };
-  const mergeBase = git(root, ["merge-base", remoteMain, head], env);
-  if (mergeBase.code !== 0 || mergeBase.stdout === "")
-    throw failure(
-      `${remoteMain} shares no history with ${head}.`,
-      "fetch full history with git fetch --unshallow origin main, then run the check again.",
-    );
-  return { base: mergeBase.stdout, notice: null };
+  const resolved = resolveBranchBase(root, env, head);
+  switch (resolved.kind) {
+    case "base":
+      return { base: resolved.base, notice: null };
+    case "nothing-to-compare":
+      return {
+        base: "HEAD",
+        notice: `${check}: ${remoteMain} is missing, so the Fallow gate compares with HEAD only (${resolved.reason}). To compare with a base, ${resolved.repair}.`,
+      };
+    case "refused":
+      throw failure(resolved.cause, resolved.repair);
+    default: {
+      const unhandled: never = resolved;
+      return unhandled;
+    }
+  }
 }
 
 async function runFallow(
@@ -246,17 +246,20 @@ async function gateStagedTree(
   env: Env,
 ): Promise<Finished> {
   const override = stagedIndexOverride(root, env);
-  if (!hasRemoteMain(root, env) && !hasHeadCommit(root, env)) {
+  if (
+    !hasHeadCommit(root, env) &&
+    (env.BASE === undefined || env.BASE === "")
+  ) {
     say(noCommitNotice);
     return { stdout: "", stderr: "", code: 0 };
   }
   const staged = stagedTree(root, env, override);
-  if (!hasRemoteMain(root, env)) {
-    const audit = planGate(root, "HEAD", env);
-    say(audit.notice ?? "");
+  const headPlan = planGate(root, "HEAD", env);
+  if (headPlan.notice !== null) {
+    say(headPlan.notice);
     const allowed = allowedPatterns(
       root,
-      audit.base,
+      headPlan.base,
       "HEAD",
       env,
       false,
@@ -408,7 +411,10 @@ export async function runFallowGate(
   try {
     const tree = realpathSync(root);
     if (staged) return await gateStagedTree(tree, say, env);
-    if (!hasRemoteMain(tree, env) && !hasHeadCommit(tree, env)) {
+    if (
+      !hasHeadCommit(tree, env) &&
+      (env.BASE === undefined || env.BASE === "")
+    ) {
       say(noCommitNotice);
       return { stdout: "", stderr: "", code: 0 };
     }

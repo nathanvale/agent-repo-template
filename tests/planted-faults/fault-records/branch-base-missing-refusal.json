@@ -1,0 +1,7 @@
+{
+  "id": "branch-base-missing-refusal",
+  "patch": "tests/planted-faults/patches/branch-base-missing-refusal.patch",
+  "testFile": "tests/template/changesets/skip-branch-gates.test.ts",
+  "title": "^Case 6: a non-main branch with commits and neither origin/main nor local main refuses non-zero naming BASE=<commit>$",
+  "source": "R002 feat(check): resolve branch base from local main or first commit when origin/main is missing"
+}

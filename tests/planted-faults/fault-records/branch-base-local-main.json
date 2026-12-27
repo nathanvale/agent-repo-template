@@ -1,0 +1,7 @@
+{
+  "id": "branch-base-local-main",
+  "patch": "tests/planted-faults/patches/branch-base-local-main.patch",
+  "testFile": "tests/template/changesets/skip-branch-gates.test.ts",
+  "title": "^Case 3: a non-main branch with local main and no origin/main runs branch gates against the local main merge base$",
+  "source": "R002 feat(check): resolve branch base from local main or first commit when origin/main is missing"
+}

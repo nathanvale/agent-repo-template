@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/branch-base.ts b/generated-repository/scripts/branch-base.ts
+--- a/generated-repository/scripts/branch-base.ts
++++ b/generated-repository/scripts/branch-base.ts
+@@ -236,7 +236,7 @@ function resolveWithoutOriginMain(
+   if (symbolic.kind === "refused") return symbolic;
+   const onMain = symbolic.kind === "ok" && symbolic.stdout === localMainRef;
+   if (!onMain) {
+-    const fromMain = resolveFromLocalMain(root, head, headSha, env);
++    const fromMain = undefined;
+     if (fromMain !== undefined) return fromMain;
+   }
+   return resolveFromRoots(root, headSha, onMain, env);

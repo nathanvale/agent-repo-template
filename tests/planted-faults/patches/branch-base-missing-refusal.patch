@@ -1,0 +1,19 @@
+diff --git a/generated-repository/scripts/branch-base.ts b/generated-repository/scripts/branch-base.ts
+--- a/generated-repository/scripts/branch-base.ts
++++ b/generated-repository/scripts/branch-base.ts
+@@ -210,11 +210,11 @@ function resolveFromRoots(
+     };
+   if (!onMain)
+     return {
+-      kind: "refused",
+-      cause:
+-        "This branch has commits to compare, but neither origin/main nor local main exists",
++      kind: "nothing-to-compare",
++      reason:
++        "there is nothing to compare yet (only one commit and no origin/main)",
+       repair:
+-        "pass the base commit with BASE=<commit>, or push main with git push -u origin main, then run the check again",
++        "push main with git push -u origin main, or pass BASE=<commit>",
+     };
+   if (roots.length === 1 && roots[0] !== undefined)
+     return { kind: "base", base: roots[0], source: "first-commit" };

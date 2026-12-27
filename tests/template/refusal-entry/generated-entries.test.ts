@@ -75,6 +75,7 @@ const sharedEntries = [
   ["scripts/check-names.ts", "check:names", "ENOENT"],
   ["scripts/check-file-size.ts", "check:file-size", "not a git repository"],
   ["scripts/check-toolchain.ts", "check:toolchain", "ENOENT"],
+  ["scripts/skip-branch-gates.ts", "check:skip-branch-gates", "ENOENT"],
 ] as const;
 
 const layouts = [

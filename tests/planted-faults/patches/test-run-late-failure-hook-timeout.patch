@@ -1,0 +1,10 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+index 03ada882..274f7e0b 100644
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -116,4 +116,4 @@ async function guardLateFailures(): Promise<void> {
+     );
+ }
+ 
+-afterAll(guardLateFailures, { timeout: lateFailureWaitMilliseconds + 1_000 });
++afterAll(guardLateFailures);

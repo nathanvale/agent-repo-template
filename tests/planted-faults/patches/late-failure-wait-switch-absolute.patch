@@ -1,12 +1,12 @@
 diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
 --- a/tests/support/test-run-folder.ts
 +++ b/tests/support/test-run-folder.ts
-@@ -113,7 +113,7 @@
+@@ -107,7 +107,7 @@
    if (separator === -1) return false;
    const token = raw.slice(0, separator);
    const leasePath = raw.slice(separator + 1);
 -  if (!replayLeaseToken.test(token) || !isAbsolute(leasePath)) return false;
 +  if (!replayLeaseToken.test(token)) return false;
-   try {
-     return (
-       lstatSync(leasePath).isFile() && readFileSync(leasePath, "utf8") === token
+   if (basename(leasePath) !== `late-failure-wait-${token}.lease`) return false;
+   // lstat, not stat: a symbolic link to a lease file does not count.
+   return lstatSync(leasePath, { throwIfNoEntry: false })?.isFile() === true;

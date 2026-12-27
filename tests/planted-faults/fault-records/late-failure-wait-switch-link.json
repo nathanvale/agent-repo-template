@@ -2,7 +2,7 @@
   "id": "late-failure-wait-switch-link",
   "patch": "tests/planted-faults/patches/late-failure-wait-switch-link.patch",
   "testFile": "tests/template/test-run/test-run-late-failure-replay.test.ts",
-  "title": "^the late failure wait stays on and catches a late timer throw when the switch file path is a symbolic link to a file holding the token$",
+  "title": "^the late failure wait stays on and catches a late timer throw when the switch file path is a symbolic link named for the token$",
   "source": "3fd58df5 fix(fault-replay): skip the late failure wait during planted-fault replay",
   "keepLateFailureWait": true
 }

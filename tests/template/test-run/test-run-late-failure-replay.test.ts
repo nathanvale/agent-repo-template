@@ -45,14 +45,18 @@ async function runWith(
   });
 }
 
-function switchHolding(text: string): string {
-  const path = join(folder("test-run-late-replay-switch-"), "wait.lease");
-  writeFileSync(path, text);
+function leaseName(named: string): string {
+  return `late-failure-wait-${named}.lease`;
+}
+
+function switchNamed(named: string): string {
+  const path = join(folder("test-run-late-replay-switch-"), leaseName(named));
+  writeFileSync(path, named);
   return path;
 }
 
 function liveSwitch(): string {
-  return `${token}:${switchHolding(token)}`;
+  return `${token}:${switchNamed(token)}`;
 }
 
 test(
@@ -79,27 +83,30 @@ test.each([
   ["the variable is absent", () => undefined],
   ["the variable is empty", () => ""],
   ["the variable has no switch file path", () => token],
-  ["the switch file does not exist", () => `${token}:/no/such/wait.lease`],
   [
-    "the switch file holds a different token",
-    () => `${token}:${switchHolding("ffffffffffffffffffffffffffffffff")}`,
+    "the switch file does not exist",
+    () => `${token}:/no/such/${leaseName(token)}`,
+  ],
+  [
+    "the switch file is named for a different token",
+    () => `${token}:${switchNamed("ffffffffffffffffffffffffffffffff")}`,
   ],
   [
     "the token is not 32 hex digits",
-    () => `not-a-token:${switchHolding("not-a-token")}`,
+    () => `not-a-token:${switchNamed("not-a-token")}`,
   ],
   [
-    "the switch file path is relative, even with the file there holding the token",
+    "the switch file path is relative, even with the file there named for the token",
     (root: string) => {
-      writeFileSync(join(root, "wait.lease"), token);
-      return `${token}:wait.lease`;
+      writeFileSync(join(root, leaseName(token)), token);
+      return `${token}:${leaseName(token)}`;
     },
   ],
   [
-    "the switch file path is a symbolic link to a file holding the token",
+    "the switch file path is a symbolic link named for the token",
     () => {
-      const target = switchHolding(token);
-      const link = `${target}.link`;
+      const target = switchNamed(token);
+      const link = join(folder("test-run-late-replay-link-"), leaseName(token));
       symlinkSync(target, link);
       return `${token}:${link}`;
     },
@@ -107,7 +114,7 @@ test.each([
   [
     "the switch file was deleted after its replay",
     () => {
-      const path = switchHolding(token);
+      const path = switchNamed(token);
       rmSync(path);
       return `${token}:${path}`;
     },

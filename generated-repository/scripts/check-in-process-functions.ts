@@ -342,6 +342,7 @@ function templateOwnedPaths(root: string): ReadonlySet<string> {
 function judgeOutOfScopeImports(
   root: string,
   git: ReturnType<typeof branchGit>,
+  changedPaths: readonly string[],
 ): readonly InProcessRefusal[] {
   const paths = gitPathList(git, [
     "ls-files",
@@ -349,13 +350,29 @@ function judgeOutOfScopeImports(
     "--others",
     "--exclude-standard",
   ]);
-  return outOfScopeImports(root, [...new Set(paths)].toSorted(byCodeUnit)).map(
-    ({ importer, path }) => ({
-      kind: "story-imported",
-      cause: `${importer} imports the story ${path}. This check leaves stories out, so code that anything else uses cannot live in one.`,
-      repair: `move the code ${importer} needs out of ${path} into a file that is not a story, and import that file, then run bun run ${CHECK_NAME} again.`,
-    }),
-  );
+  const changed = new Set(changedPaths);
+  return outOfScopeImports(
+    root,
+    [...new Set(paths)].toSorted(byCodeUnit),
+  ).flatMap((found): readonly InProcessRefusal[] => {
+    const { importer } = found;
+    if (found.kind === "imports")
+      return [
+        {
+          kind: "story-imported",
+          cause: `${importer} imports the story ${found.path}. This check leaves stories out, so code that anything else uses cannot live in one.`,
+          repair: `move the code ${importer} needs out of ${found.path} into a file that is not a story, and import that file, then run bun run ${CHECK_NAME} again.`,
+        },
+      ];
+    if (!changed.has(importer)) return [];
+    return [
+      {
+        kind: "story-imported",
+        cause: `${importer} changed and cannot be read, so this check cannot tell whether it imports a story (${found.cause.split(" Repair:")[0]}).`,
+        repair: `save ${importer} as UTF-8 text of at most 16 MiB, then run bun run ${CHECK_NAME} again.`,
+      },
+    ];
+  });
 }
 
 function loadCoverage(
@@ -420,7 +437,7 @@ export function runCheckInProcessFunctions(
     rerun: `bun run ${CHECK_NAME}`,
     env,
   });
-  const importRefusals = judgeOutOfScopeImports(args.root, git);
+  const importRefusals = judgeOutOfScopeImports(args.root, git, changedPaths);
   for (const refusal of importRefusals)
     writeStderr(`${formatRefusalLine(refusal)}\n`);
   const needsReport =

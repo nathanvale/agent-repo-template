@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -501,7 +501,7 @@
+   });
+   for (const refusal of refusals)
+     writeStderr(`${formatRefusalLine(refusal)}\n`);
+-  return refusals.length + importRefusals.length > 0 ? 1 : 0;
++  return refusals.length > 0 ? 1 : 0;
+ }
+ 
+ export const inProcessFunctionsRecordedList = {

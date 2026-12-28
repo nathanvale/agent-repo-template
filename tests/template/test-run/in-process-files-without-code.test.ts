@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync, rmSync, symlinkSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { runCheckInProcessFunctions } from "../../../generated-repository/scripts/check-in-process-functions.ts";
 import {
@@ -19,19 +25,9 @@ const report =
   "TN:\nSF:src/used.ts\nFNF:1\nFNH:1\nDA:1,1\nLF:1\nLH:1\nend_of_record\n";
 const used = "export const used = (): number => 1;\n";
 
-function judge(
-  files: Readonly<Record<string, string>>,
-  prepare: (root: string) => void = () => {},
-): { readonly code: number; readonly stderr: string } {
-  const root = folder("in-process-files-without-code-");
-  initRepository(root);
-  commitIn(root, "base", { "src/used.ts": used, "README.md": "base\n" });
-  const base = git(root, "rev-parse", "HEAD");
-  prepare(root);
-  commitIn(root, "change", files);
-  write(root, ".coverage/lcov.info", report);
+function gate(root: string, ...args: readonly string[]) {
   let stderr = "";
-  const code = runCheckInProcessFunctions(["--base", base, "--root", root], {
+  const code = runCheckInProcessFunctions([...args, "--root", root], {
     cwd: root,
     env: gitEnv,
     writeStderr: (text) => {
@@ -39,6 +35,20 @@ function judge(
     },
   });
   return { code, stderr };
+}
+
+function judge(
+  files: Readonly<Record<string, string>>,
+  prepare: (root: string) => void = () => {},
+) {
+  const root = folder("in-process-files-without-code-");
+  initRepository(root);
+  commitIn(root, "base", { "src/used.ts": used, "README.md": "base\n" });
+  const base = git(root, "rev-parse", "HEAD");
+  prepare(root);
+  commitIn(root, "change", files);
+  write(root, ".coverage/lcov.info", report);
+  return gate(root, "--base", base);
 }
 
 const absent = (path: string) =>
@@ -73,6 +83,15 @@ describe("a source file with only types", () => {
     ["a re-export of values", 'export * from "./up.ts";\n'],
     ["a namespace with a value", "export namespace N { export const a = 1 }\n"],
     ["a call marked pure", "/* @__PURE__ */ start(() => 1);\n"],
+    [
+      "an import whose names are all marked type",
+      'import { type Up } from "./up.ts";\n',
+    ],
+    ["an import alias", "import Up = Names.Up;\n"],
+    [
+      "a macro import",
+      'import { up } from "./up.ts" with { type: "macro" };\nup();\n',
+    ],
     ["a bare value", "[1, () => 2];\n"],
     ["text that cannot be parsed", "export type = ;\n"],
   ])("a types file with %s is refused as absent", (_, extra) => {
@@ -80,6 +99,20 @@ describe("a source file with only types", () => {
     const run = judge({ [path]: `export type A = 1;\n${extra}` });
     expect(run.code, run.stderr).toBe(1);
     expect(run.stderr).toContain(absent(path));
+  });
+
+  test("a macro it names is not run while the file is judged", () => {
+    const marker = join(folder("in-process-macro-"), "ran");
+    const macro = join(folder("in-process-macro-"), "macro.ts");
+    writeFileSync(
+      macro,
+      `import { writeFileSync } from "node:fs";\nexport function up() { writeFileSync(${JSON.stringify(marker)}, ""); return 1; }\n`,
+    );
+    const run = judge({
+      "src/types.ts": `import { up } from ${JSON.stringify(macro)} with { type: "macro" };\nexport type A = 1;\nup();\n`,
+    });
+    expect(run.stderr).toContain(absent("src/types.ts"));
+    expect(existsSync(marker)).toBe(false);
   });
 
   test("--record writes no entry for it, and still writes one for a file with code", () => {
@@ -91,15 +124,8 @@ describe("a source file with only types", () => {
       "src/types.ts": "export type A = 1;\n",
     });
     write(root, ".coverage/lcov.info", report);
-    let stderr = "";
-    const code = runCheckInProcessFunctions(["--record", "--root", root], {
-      cwd: root,
-      env: gitEnv,
-      writeStderr: (text) => {
-        stderr += text;
-      },
-    });
-    expect(code, stderr).toBe(0);
+    const run = gate(root, "--record");
+    expect(run.code, run.stderr).toBe(0);
     const recorded = parseRecordedInProcessFunctions(
       readFileSync(join(root, IN_PROCESS_FUNCTIONS_FILE), "utf8"),
       IN_PROCESS_FUNCTIONS_FILE,
@@ -126,15 +152,12 @@ describe("a Storybook story", () => {
   const imported = (importer: string, path = story) =>
     `check:in-process-functions: ${importer} imports the story ${path}`;
 
-  test("passes with no coverage report, and may import another story", () => {
+  test("passes while absent from the report, and may import another story", () => {
     const other = "packages/parts/src/card.stories.ts";
-    const run = judge(
-      {
-        [story]: storyText,
-        [other]: 'export { Shown } from "./button.stories.tsx";\n',
-      },
-      () => {},
-    );
+    const run = judge({
+      [story]: storyText,
+      [other]: 'export { Shown } from "./button.stories.tsx";\n',
+    });
     expect(run).toEqual({ code: 0, stderr: "" });
   });
 
@@ -189,6 +212,45 @@ describe("a Storybook story", () => {
     expect(run.stderr).toContain(imported("packages/parts/src/linked.ts"));
   });
 
+  test("is refused when only a file outside the scope imports it, tracked or new, with a report present", () => {
+    const importer = 'import "../../packages/parts/src/button.stories.tsx";\n';
+    const run = judge(
+      { [story]: storyText, "apps/shop/main.jsx": importer },
+      (root) => {
+        write(root, "apps/shop/new.ts", importer);
+      },
+    );
+    expect(run.code, run.stderr).toBe(1);
+    expect(run.stderr.trimEnd().split("\n")).toHaveLength(2);
+    expect(run.stderr).toContain(imported("apps/shop/main.jsx"));
+    expect(run.stderr).toContain(imported("apps/shop/new.ts"));
+  });
+
+  test("a file that is not UTF-8 is refused only when the change touched it, and the rest is still judged", () => {
+    const latin1 = new Uint8Array([0x2f, 0x2f, 0xe9, 0x0a]);
+    const root = folder("in-process-story-unreadable-");
+    initRepository(root);
+    write(root, "public/old.js", "");
+    writeFileSync(join(root, "public/old.js"), latin1);
+    git(root, "add", "public/old.js");
+    commitIn(root, "base", { [story]: storyText, "src/used.ts": used });
+    const base = git(root, "rev-parse", "HEAD");
+    write(root, "public/new.js", "");
+    writeFileSync(join(root, "public/new.js"), latin1);
+    git(root, "add", "public/new.js");
+    commitIn(root, "change", {
+      "src/plain.ts": "export const plain = () => 1;\n",
+    });
+    write(root, ".coverage/lcov.info", report);
+    const run = gate(root, "--base", base);
+    expect(run.code, run.stderr).toBe(1);
+    expect(run.stderr).not.toContain("public/old.js");
+    expect(run.stderr).toContain(
+      "check:in-process-functions: public/new.js changed and cannot be read",
+    );
+    expect(run.stderr).toContain(absent("src/plain.ts"));
+  });
+
   test("is refused when an unchanged file outside the scope imports it, even with no report", () => {
     const root = folder("in-process-story-outside-");
     initRepository(root);
@@ -202,16 +264,10 @@ describe("a Storybook story", () => {
         'import "../../packages/parts/src/button.stories.tsx";\n',
     });
     rmSync(join(root, "apps/shop/gone.ts"));
-    let stderr = "";
-    const code = runCheckInProcessFunctions(
-      ["--base", git(root, "rev-parse", "HEAD"), "--root", root],
-      {
-        cwd: root,
-        env: gitEnv,
-        writeStderr: (text) => {
-          stderr += text;
-        },
-      },
+    const { code, stderr } = gate(
+      root,
+      "--base",
+      git(root, "rev-parse", "HEAD"),
     );
     expect(code, stderr).toBe(1);
     expect(stderr.trimEnd().split("\n")).toHaveLength(1);

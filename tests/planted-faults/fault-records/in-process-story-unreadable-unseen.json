@@ -1,0 +1,7 @@
+{
+  "id": "in-process-story-unreadable-unseen",
+  "patch": "tests/planted-faults/patches/in-process-story-unreadable-unseen.patch",
+  "testFile": "tests/template/test-run/in-process-files-without-code.test.ts",
+  "title": "a file that is not UTF-8 is refused only when the change touched it, and the rest is still judged",
+  "source": "chat-kit types files and stories refused by check:in-process-functions"
+}

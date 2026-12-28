@@ -1,12 +1,12 @@
 diff --git a/generated-repository/scripts/in-process-source-files.ts b/generated-repository/scripts/in-process-source-files.ts
 --- a/generated-repository/scripts/in-process-source-files.ts
 +++ b/generated-repository/scripts/in-process-source-files.ts
-@@ -51,7 +51,7 @@
-   const read = readRootedText(root, path, SOURCE_BYTE_LIMIT);
-   if (read.kind !== "read") return false;
-   const code = tried(() => transpiler(path).transformSync(read.text));
--  return code.kind === "ok" && /^(?:export \{\};)?\s*$/.test(code.value);
-+  return code.kind === "ok";
+@@ -71,7 +71,7 @@
+     },
+   });
+   return [code.value, outputText].every((text) =>
+-    /^\s*(?:export \{\};)?\s*$/.test(text),
++    text.length >= 0,
+   );
  }
  
- function importedSpecifiers(path: string, text: string): readonly string[] {

@@ -2,6 +2,6 @@
   "id": "in-process-story-judged",
   "patch": "tests/planted-faults/patches/in-process-story-judged.patch",
   "testFile": "tests/template/test-run/in-process-files-without-code.test.ts",
-  "title": "a Storybook story passes with no coverage report, and may import another story",
+  "title": "a Storybook story passes while absent from the report, and may import another story",
   "source": "chat-kit types files and stories refused by check:in-process-functions"
 }

@@ -1,5 +1,6 @@
 import { lstatSync, realpathSync } from "node:fs";
 import { dirname, extname, join, relative } from "node:path";
+import ts from "typescript";
 import { readRootedText } from "./strict-text.ts";
 
 const STORY_FILE = /\.stories\.tsx?$/;
@@ -8,10 +9,17 @@ const TYPESCRIPT_FILE = /\.(?:[cm]?ts|tsx)$/;
 const IMPORTING_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const SOURCE_BYTE_LIMIT = 16 * 1024 * 1024;
 
-export type OutOfScopeImport = {
-  readonly importer: string;
-  readonly path: string;
-};
+export type OutOfScopeImport =
+  | {
+      readonly kind: "imports";
+      readonly importer: string;
+      readonly path: string;
+    }
+  | {
+      readonly kind: "unreadable";
+      readonly importer: string;
+      readonly cause: string;
+    };
 
 type Tried<Value> =
   | { readonly kind: "ok"; readonly value: Value }
@@ -51,7 +59,20 @@ export function leavesNoRuntimeCode(root: string, path: string): boolean {
   const read = readRootedText(root, path, SOURCE_BYTE_LIMIT);
   if (read.kind !== "read") return false;
   const code = tried(() => transpiler(path).transformSync(read.text));
-  return code.kind === "ok" && /^(?:export \{\};)?\s*$/.test(code.value);
+  if (code.kind === "failed") return false;
+  // Platform: Bun drops an import whose names are all marked type. TypeScript
+  // and web bundlers keep it, so the file it names still runs.
+  const { outputText } = ts.transpileModule(read.text, {
+    fileName: path,
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ESNext,
+      verbatimModuleSyntax: true,
+    },
+  });
+  return [code.value, outputText].every((text) =>
+    /^\s*(?:export \{\};)?\s*$/.test(text),
+  );
 }
 
 function importedSpecifiers(path: string, text: string): readonly string[] {
@@ -86,23 +107,28 @@ export function outOfScopeImports(
 ): readonly OutOfScopeImport[] {
   if (!paths.some(isOutOfScopeFile)) return [];
   const root = realpathSync(folder);
+  const resolvedFiles = new Map<string, string | undefined>();
+  const fileOf = (importer: string, specifier: string) => {
+    const key = JSON.stringify([dirname(importer), specifier]);
+    if (!resolvedFiles.has(key))
+      resolvedFiles.set(key, importedOutOfScopeFile(root, importer, specifier));
+    return resolvedFiles.get(key);
+  };
   const importers = paths.filter(
     (path) =>
       IMPORTING_FILE.test(path) &&
       !isOutOfScopeFile(path) &&
       isRegularFile(root, path),
   );
-  return importers.flatMap((importer) => {
+  return importers.flatMap((importer): readonly OutOfScopeImport[] => {
     const read = readRootedText(root, importer, SOURCE_BYTE_LIMIT);
     if (read.kind === "missing") return [];
     if (read.kind === "refused")
-      throw new Error(
-        `${importer} cannot be read, so its imports are unknown: ${read.message}`,
-      );
+      return [{ kind: "unreadable", importer, cause: read.message }];
     return [...new Set(importedSpecifiers(importer, read.text))].flatMap(
       (specifier) => {
-        const path = importedOutOfScopeFile(root, importer, specifier);
-        return path === undefined ? [] : [{ importer, path }];
+        const path = fileOf(importer, specifier);
+        return path === undefined ? [] : [{ kind: "imports", importer, path }];
       },
     );
   });

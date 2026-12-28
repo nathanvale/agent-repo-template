@@ -56,24 +56,29 @@ jobs:
           skipped="$RUNNER_TEMP/mutation-skipped.txt"
           : > "$skipped"
           stop_with_cause() {
-            jq -r '"::error::Mutation run: \(.message // "Fallow gave no message"). Repair: \(.help // "run the same fallow mutation command locally to see the cause")."' "$1" ||
+            jq -e -r '"::error::Mutation run: \(.message // "Fallow gave no message"). Repair: \(.help // "run the same fallow mutation command locally to see the cause")." | gsub("\n"; " ")' "$1" ||
               echo "::error::Mutation run: Fallow failed and wrote no JSON report. Repair: run the same fallow mutation command locally to see the cause."
             exit 2
           }
           plan_changes() {
             git diff "$base" HEAD -- "$@" > "$changes"
             node_modules/.bin/fallow mutation --plan --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --format json --quiet > "$plan" || stop_with_cause "$plan"
+            test_files=$(jq -e '.test_files | length' "$plan") || stop_with_cause "$plan"
           }
           plan_changes
-          if [ "$(jq '.test_files | length' "$plan")" -gt "$MAX_TEST_FILES" ]; then
+          if [ "$test_files" -gt "$MAX_TEST_FILES" ]; then
             jq -r '[.mutants[].file] | unique[]' "$plan" > "$RUNNER_TEMP/mutation-files.txt"
+            git diff --name-status --find-renames "$base" HEAD > "$RUNNER_TEMP/mutation-names.txt"
             kept=()
             while IFS= read -r file; do
-              plan_changes "${kept[@]}" "$file"
-              if [ "$(jq '.test_files | length' "$plan")" -gt "$MAX_TEST_FILES" ]; then
+              paths=("$file")
+              old=$(FILE="$file" awk -F '\t' '$1 ~ /^R/ && $3 == ENVIRON["FILE"] { print $2 }' "$RUNNER_TEMP/mutation-names.txt")
+              if [ -n "$old" ]; then paths+=("$old"); fi
+              plan_changes "${kept[@]}" "${paths[@]}"
+              if [ "$test_files" -gt "$MAX_TEST_FILES" ]; then
                 echo "$file" >> "$skipped"
               else
-                kept+=("$file")
+                kept+=("${paths[@]}")
               fi
             done < "$RUNNER_TEMP/mutation-files.txt"
             {
@@ -90,7 +95,8 @@ jobs:
             fi
             git diff "$base" HEAD -- "${kept[@]}" > "$changes"
           fi
-          node_modules/.bin/fallow mutation --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --setup-timeout 25m --time-budget 25m --format json --quiet > "$report" || stop_with_cause "$report"
+          node_modules/.bin/fallow mutation --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --setup-timeout 25m --time-budget 50m --format json --quiet > "$report" || stop_with_cause "$report"
+          jq -e .completion "$report" > /dev/null || stop_with_cause "$report"
           jq -r --arg base "$base" '
             "## Mutation run since \($base)",
             "",

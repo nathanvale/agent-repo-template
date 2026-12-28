@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   commitIn,
+  git,
   gitEnv,
   inherited,
   initRepository,
@@ -25,12 +26,18 @@ for word in "$@"; do
   previous=$word
 done
 if [ "$2" = "--plan" ]; then
+  if [ -n "$STUB_PLAN_FAILURE" ]; then
+    printf '%s' "$STUB_PLAN_FAILURE"
+    exit 2
+  fi
   tests=$(sed -n 's/^+reaches //p' "$changes" | awk '{ sum += $1 } END { print sum + 0 }')
   sed -n 's#^+++ b/##p' "$changes" | jq -R . | jq -s --argjson tests "$tests" '{test_files: [range($tests)], mutants: map({file: .})}'
   exit 0
 fi
 printf '%s\\n' "$*" > "$STUB_LOG"
 sed -n 's#^+++ b/##p' "$changes" > "$STUB_LOG.files"
+cp "$changes" "$STUB_LOG.diff"
+if [ "$STUB_FAILURE" = "silent" ]; then exit "$STUB_SILENT_EXIT"; fi
 if [ -n "$STUB_FAILURE" ]; then
   printf '%s' "$STUB_FAILURE"
   exit 2
@@ -44,21 +51,38 @@ function record(value: unknown): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value));
 }
 
-function mutationScript(path: string): string {
+function mutationJob(path: string) {
   const text = readFileSync(join(templateRoot, path), "utf8");
-  const { steps } = record(record(record(Bun.YAML.parse(text)).jobs).mutation);
-  const run = (Array.isArray(steps) ? steps : [])
+  const job = record(record(record(Bun.YAML.parse(text)).jobs).mutation);
+  const step = (Array.isArray(job.steps) ? job.steps : [])
     .map(record)
-    .find((step) => String(step.name).startsWith("Mutate the code"))?.run;
-  if (typeof run !== "string") throw new Error(`${path} has no mutation step`);
-  return run;
+    .find((own) => String(own.name).startsWith("Mutate the code"));
+  if (step === undefined || typeof step.run !== "string")
+    throw new Error(`${path} has no mutation step`);
+  return {
+    run: step.run,
+    limitMinutes: Number(job["timeout-minutes"]),
+    maxTestFiles: String(record(step.env).MAX_TEST_FILES),
+  };
 }
+
+function minutesOf(command: string, option: string): number {
+  return Number(new RegExp(`${option} (\\d+)m`).exec(command)?.[1]);
+}
+
+type Failure = {
+  readonly plan?: string;
+  readonly run?: string;
+  readonly silentExit?: string;
+};
 
 async function mutate(
   path: string,
   changed: Record<string, string>,
-  failure = "",
+  failure: Failure = {},
+  earlier: Record<string, string> = {},
 ) {
+  const job = mutationJob(path);
   const root = folder("mutation-run-");
   const repo = join(root, "repo");
   const bin = join(repo, "node_modules/.bin");
@@ -69,32 +93,36 @@ async function mutate(
   chmodSync(join(bin, "fallow"), 0o755);
   writeFileSync(summary, "");
   initRepository(repo);
-  const { sha: base } = commitIn(repo, "base", { "README.md": "base\n" });
+  const { sha: base } = commitIn(repo, "base", {
+    "README.md": "base\n",
+    ...earlier,
+  });
+  for (const old of Object.keys(earlier)) git(repo, "rm", "--quiet", "--", old);
   commitIn(repo, "head", changed);
-  const result = await spawnBounded(
-    ["bash", "-e", "-c", mutationScript(path)],
-    {
-      cwd: repo,
-      env: {
-        ...inherited(),
-        ...gitEnv,
-        RUNNER_TEMP: root,
-        GITHUB_STEP_SUMMARY: summary,
-        SINCE: base,
-        MAX_MUTANTS: "300",
-        MAX_TEST_FILES: "100",
-        STUB_LOG: log,
-        STUB_FAILURE: failure,
-      },
-      processGroup: true,
+  const result = await spawnBounded(["bash", "-e", "-c", job.run], {
+    cwd: repo,
+    env: {
+      ...inherited(),
+      ...gitEnv,
+      RUNNER_TEMP: root,
+      GITHUB_STEP_SUMMARY: summary,
+      SINCE: base,
+      MAX_MUTANTS: "300",
+      MAX_TEST_FILES: job.maxTestFiles,
+      STUB_LOG: log,
+      STUB_FAILURE: failure.run ?? "",
+      STUB_PLAN_FAILURE: failure.plan ?? "",
+      STUB_SILENT_EXIT: failure.silentExit ?? "137",
     },
-  );
+    processGroup: true,
+  });
   const read = (file: string) =>
     existsSync(file) ? readFileSync(file, "utf8") : "";
   return {
     ...result,
     summary: read(summary),
     command: read(log),
+    diff: read(`${log}.diff`),
     files: read(`${log}.files`).split("\n").filter(Boolean),
   };
 }
@@ -150,14 +178,15 @@ describe.each([
     processWatchdog(1),
   );
 
-  test(
-    "when Fallow fails, the step fails and its log names the cause and the Repair",
-    async () => {
-      const result = await mutate(
-        path,
-        { "src/a.ts": "reaches 1\n" },
-        '{"error":true,"message":"the companion did not answer","help":"pass --setup-timeout"}',
-      );
+  const answer =
+    '{"error":true,"message":"the companion did not answer","help":"pass --setup-timeout"}';
+  test.each([
+    ["the run", { run: answer }],
+    ["the plan", { plan: answer }],
+  ])(
+    "when Fallow fails in %s, the step fails and its log names the cause and the Repair",
+    async (_, failure) => {
+      const result = await mutate(path, { "src/a.ts": "reaches 1\n" }, failure);
       expect(result.exit).toBe(2);
       expect(result.stdout).toContain(
         "::error::Mutation run: the companion did not answer. Repair: pass --setup-timeout.",
@@ -165,4 +194,46 @@ describe.each([
     },
     processWatchdog(1),
   );
+
+  test.each(["137", "0"])(
+    "when Fallow ends with exit %s and no report, the step fails and its log names a Repair",
+    async (silentExit) => {
+      const result = await mutate(
+        path,
+        { "src/a.ts": "reaches 1\n" },
+        { run: "silent", silentExit },
+      );
+      expect(result.exit).toBe(2);
+      expect(result.stdout).toContain("wrote no JSON report. Repair:");
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "past the limit, a renamed file is still compared with its old path",
+    async () => {
+      const body = Array.from({ length: 30 }, (_, i) => `line ${i}\n`).join("");
+      const result = await mutate(
+        path,
+        { "src/new.ts": `${body}reaches 5\n`, "src/wide.ts": "reaches 386\n" },
+        {},
+        { "src/old.ts": body },
+      );
+      expect(result.exit).toBe(0);
+      expect(result.files).toEqual(["src/new.ts"]);
+      expect(result.diff).toContain("rename from src/old.ts");
+      expect(result.diff).not.toContain("+line 0");
+    },
+    processWatchdog(1),
+  );
+
+  test("the warm-up gets far more than Fallow's 2 minutes, the mutants get time after it, and both fit the job", () => {
+    const { run, limitMinutes, maxTestFiles } = mutationJob(path);
+    const warmUp = minutesOf(run, "--setup-timeout");
+    const wholeRun = minutesOf(run, "--time-budget");
+    expect(warmUp).toBeGreaterThanOrEqual(20);
+    expect(wholeRun).toBeGreaterThanOrEqual(warmUp + 20);
+    expect(limitMinutes).toBeGreaterThanOrEqual(wholeRun + 10);
+    expect(Number(maxTestFiles)).toBeLessThanOrEqual(100);
+  });
 });

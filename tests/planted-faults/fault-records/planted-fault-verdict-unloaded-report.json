@@ -1,0 +1,7 @@
+{
+  "id": "planted-fault-verdict-unloaded-report",
+  "patch": "tests/planted-faults/patches/planted-fault-verdict-unloaded-report.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-verdict-in-process.test.ts",
+  "title": "the report holds only the entry Bun 1\\.5\\.0 writes",
+  "source": "Review of the latest Bun check at 6d76b73e, 29 December 2026: no test caught the loss of the Bun 1.5.0 rule"
+}

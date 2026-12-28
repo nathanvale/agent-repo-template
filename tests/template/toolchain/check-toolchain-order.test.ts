@@ -233,10 +233,9 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
       `${pass.stderr.toString()}${pass.stdout.toString()}`,
     ).toBe(0);
     expect(new TextDecoder().decode(pass.stdout)).toBe("");
-    const warned = pass.stderr.toString().split("\n").filter(Boolean);
-    expect(warned.map((line) => line.split(":")[0])).toEqual(
-      Bun.version === readRealToolchainPin() ? [] : ["D5", "D3"],
-    );
+    const warnings = pass.stderr.toString();
+    if (Bun.version === readRealToolchainPin()) expect(warnings).toBe("");
+    else expect(warnings).toMatch(/^D5: .+\nD3: .+\n$/);
 
     const brokenDir = fixtureFolder({
       "mise.toml": miseTomlWithBun(readRealMiseToml(), "1.4.4"),

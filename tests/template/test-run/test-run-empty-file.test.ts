@@ -199,7 +199,7 @@ test(
 );
 
 test(
-  "under --shard, a test file with no test that is its shard's only file fails once, by the missing report",
+  "under --shard, a test file with no test that is its shard's only file fails once",
   async () => {
     expect(await testRun(emptyBeside, ["--shard=2/2"])).toEqual({
       exit: 1,

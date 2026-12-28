@@ -1,0 +1,7 @@
+{
+  "id": "doctor-done-line-last",
+  "patch": "tests/planted-faults/patches/doctor-done-line-last.patch",
+  "testFile": "tests/template/doctor/doctor-fallow.test.ts",
+  "title": "a failing report puts its failures and what ends them first, so a message cut short keeps them",
+  "source": "R042 fix(doctor): put failures first"
+}

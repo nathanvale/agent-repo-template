@@ -17,7 +17,7 @@ type WorkflowDoc = {
     {
       readonly "timeout-minutes"?: unknown;
       readonly env?: Record<string, unknown>;
-      readonly strategy?: { readonly matrix?: { readonly shard?: unknown } };
+      readonly strategy?: unknown;
       readonly steps?: readonly {
         readonly id?: string;
         readonly name?: string;
@@ -105,10 +105,10 @@ describe("Latest Bun check workflow (#337)", () => {
 
   test("the tests run every shard of the whole suite with the kernel repository beside the template", () => {
     const job = parsed.jobs?.["latest-bun-test"];
-    const shards = job?.strategy?.matrix?.shard;
-    if (!Array.isArray(shards)) throw new Error("the job has no shard list");
-    expect(shards.length).toBeGreaterThan(1);
-    expect(shards).toEqual(shards.map((_, index) => index + 1));
+    expect(job?.strategy).toEqual({
+      "fail-fast": false,
+      matrix: { shard: [1, 2, 3] },
+    });
     const steps = job?.steps ?? [];
     const placed = steps.findIndex(
       ({ uses }) => uses === "./.github/actions/kernel-sibling",
@@ -116,9 +116,19 @@ describe("Latest Bun check workflow (#337)", () => {
     const tests = steps.findIndex(({ id }) => id === "latest-test");
     expect(placed).toBeGreaterThan(-1);
     expect(tests).toBeGreaterThan(placed);
-    expect(steps[tests]?.run).toContain(
-      `-- --shard=\${{ matrix.shard }}/${shards.length} `,
-    );
+    const shard = "--shard=${{ matrix.shard }}/3";
+    const args = `${shard} --timings=tests/test-timings.json`;
+    expect(steps[tests]).toEqual({
+      id: "latest-test",
+      name: "Run the tests under latest Bun",
+      run: `latest_bun=$(mise exec bun@latest -- bun --no-env-file --version)
+echo "Latest Bun: \${latest_bun}"
+if ! mise exec bun@latest -- bun --no-env-file x turbo run build test --force --output-logs=errors-only -- ${args}; then
+  echo "D17: Latest Bun tests failed under Bun \${latest_bun} at step latest-test. Repair: run mise exec bun@\${latest_bun} -- bun run test ${args} locally and fix the incompatibility before moving the Bun pin." >&2
+  exit 1
+fi
+`,
+    });
   });
 
   test("is not a required status check in repository-settings.json", () => {

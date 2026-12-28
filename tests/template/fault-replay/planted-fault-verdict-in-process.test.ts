@@ -100,6 +100,21 @@ describe("replay credits a kill only to a test that passed without the patch and
     });
   }, 60_000);
 
+  test("BROKEN when, with the patch applied, the report holds only the entry Bun 1.5.0 writes for a file that cannot load", async () => {
+    const subject = planted({
+      tests:
+        testFile(`test(refused ? "L.refuses NaN" : "(unhandled error)", () => {
+  expect(refused).toBe(true);
+});
+`),
+    });
+
+    expect(await replayed(subject)).toMatchObject({
+      kind: "BROKEN",
+      cause: withPatch("but its test file did not load"),
+    });
+  }, 60_000);
+
   test("BROKEN when, with the patch applied, the title selects no test", async () => {
     const subject = planted({
       tests: testFile(`if (refused) test("L.refuses NaN", () => {});

@@ -1,0 +1,13 @@
+diff --git a/src/doctor/doctor.ts b/src/doctor/doctor.ts
+--- a/src/doctor/doctor.ts
++++ b/src/doctor/doctor.ts
+@@ -446,8 +446,8 @@
+   const failed = report.results.filter(({ status }) => status === "FAIL");
+   const others = report.results.filter(({ status }) => status !== "FAIL");
+   return [
++    ...others.map(lineOf),
+     ...failed.map(lineOf),
+     "Done when bun run doctor passes.\n",
+-    ...others.map(lineOf),
+   ].join("");
+ }

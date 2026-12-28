@@ -1,0 +1,7 @@
+{
+  "id": "latest-bun-ignores-failure",
+  "patch": "tests/planted-faults/patches/latest-bun-ignores-failure.patch",
+  "testFile": "tests/template/toolchain/latest-bun-workflow.test.ts",
+  "title": "the tests run every shard of the whole suite",
+  "source": "Review of the latest Bun check at 6d76b73e, 29 December 2026: a test step that could not fail would have passed the workflow test"
+}

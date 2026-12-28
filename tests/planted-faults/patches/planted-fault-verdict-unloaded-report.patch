@@ -1,0 +1,13 @@
+diff --git a/src/planted-faults/verdict.ts b/src/planted-faults/verdict.ts
+--- a/src/planted-faults/verdict.ts
++++ b/src/planted-faults/verdict.ts
+@@ -123,8 +123,7 @@
+   const withPatch = (cause: string) =>
+     broken(`fails with the patch applied, ${cause}`, patched);
+   if (
+-    patched.results === undefined ||
+-    patched.results.every(({ name }) => name === unloadedFileTestName)
++    patched.results === undefined
+   )
+     return withPatch("but its test file did not load");
+   const patchedTwice = twice(patched.results);

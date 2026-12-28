@@ -128,6 +128,7 @@ export type TestRunOptions = {
   readonly limitMilliseconds?: number;
   readonly graceMilliseconds?: number;
   readonly leftoverOwner?: number;
+  readonly entryFlags?: (path: string) => string;
 };
 
 function readProcessMark(folder: string): number | undefined {
@@ -195,12 +196,18 @@ function isLiveRunFolder(path: string): boolean {
 
 const bunNodeFolder = `bun-node-${process.getuid?.()}-${Bun.revision.slice(0, 9)}`;
 
+function entryFlagsOf(path: string): string {
+  if (process.platform !== "darwin") return "";
+  return strictText.decode(runBare(["stat", "-f", "%f %HT", path]).stdout);
+}
+
 // Platform: macOS services make folders in the user's temp folder during a test
 // run. They carry SF_NOUNLINK (0x100000), a flag that only the system can set.
-export function isMacosFolder(path: string): boolean {
-  if (process.platform !== "darwin") return false;
-  const { stdout } = runBare(["stat", "-f", "%f %HT", path]);
-  const [flags, kind] = strictText.decode(stdout).trimEnd().split(" ");
+export function isMacosFolder(
+  path: string,
+  entryFlags: (path: string) => string = entryFlagsOf,
+): boolean {
+  const [flags, kind] = entryFlags(path).trimEnd().split(" ");
   return kind === "Directory" && (Number(flags) & 0x10_0000) !== 0;
 }
 
@@ -227,13 +234,14 @@ function ownedBy(path: string, owner: number | undefined): boolean {
 }
 
 function leftoversOf(
-  folders: readonly string[],
+  options: TestRunOptions,
   before: ReadonlyMap<string, Set<string>>,
   runFolder: string,
-  stateFolder: string | undefined,
-  owner: number | undefined,
 ): string[] {
-  return folders.flatMap((folder) =>
+  const { STATE_TEST_DIR: state } = options.env;
+  const stateFolder = state ? realFolder(state) : undefined;
+  const owner = options.leftoverOwner ?? process.getuid?.();
+  return options.leftoverFolders.flatMap((folder) =>
     [...namesIn(folder)]
       .filter(
         (name) =>
@@ -245,7 +253,7 @@ function leftoversOf(
         (path) =>
           path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
       )
-      .filter((path) => !isMacosFolder(path)),
+      .filter((path) => !isMacosFolder(path, options.entryFlags)),
   );
 }
 
@@ -449,15 +457,7 @@ export async function runTests(
     );
   problems.push(
     ...leftoverProblems(
-      leftoversOf(
-        options.leftoverFolders,
-        before,
-        runFolder,
-        options.env.STATE_TEST_DIR
-          ? realFolder(options.env.STATE_TEST_DIR)
-          : undefined,
-        options.leftoverOwner ?? process.getuid?.(),
-      ),
+      leftoversOf(options, before, runFolder),
       options,
     ),
   );

@@ -6,10 +6,8 @@ import {
   readdirSync,
   readFileSync,
   writeFileSync,
-  symlinkSync,
 } from "node:fs";
-import { userInfo } from "node:os";
-import { dirname, join, parse, relative, sep } from "node:path";
+import { join } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
   leftoverFolders,
@@ -370,32 +368,25 @@ test(
   "a strict test run names no folder that macOS keeps, and names what stands beside it",
   async () => {
     const temp = folder("test-run-temp-");
-    const seen = join(folder("test-run-seen-"), "seen");
-    symlinkSync(temp, seen);
-    const { root: top } = parse(userInfo().homedir);
-    const homes = relative(top, dirname(userInfo().homedir)).split(sep)[0];
-    const body = `import { test } from "bun:test";
-import { symlinkSync, unlinkSync } from "node:fs";
-test("shows the top folder", () => {
-  unlinkSync(process.env.SEEN);
-  symlinkSync(${JSON.stringify(top)}, process.env.SEEN);
-});`;
+    const kept = join(temp, "com.apple.kept");
+    const beside = join(temp, "com.apple.beside");
     const lines: string[] = [];
     const result = await runTests([], {
-      cwd: specimen({ "tests/l.test.ts": body }),
-      env: outsideRun(temp, { SEEN: seen }),
-      leftoverFolders: [seen],
+      cwd: specimen({
+        "tests/l.test.ts": `import { test } from "bun:test";\nimport { mkdirSync } from "node:fs";\ntest("makes two", () => { mkdirSync(${JSON.stringify(kept)}); mkdirSync(${JSON.stringify(beside)}); });\n`,
+      }),
+      env: outsideRun(temp, {}),
+      leftoverFolders: [temp],
       strict: true,
       report: (line) => lines.push(line),
       limitMilliseconds: bound,
-      leftoverOwner: 0,
+      entryFlags: (path) =>
+        path === kept ? "1048576 Directory\n" : "0 Directory\n",
     });
     const text = lines.join("\n");
     expect(result.exitCode, text).toBe(1);
-    expect(text).toContain(`\n  ${join(seen, "etc")}\n`);
-    expect(text.includes(`\n  ${join(seen, `${homes}`)}\n`)).toBe(
-      process.platform !== "darwin" && homes !== "",
-    );
+    expect(text).toContain(`\n  ${beside}\n`);
+    expect(text).not.toContain(kept);
   },
   processWatchdog(1),
 );

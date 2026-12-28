@@ -1,12 +1,12 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -244,8 +244,7 @@
+@@ -252,8 +252,7 @@
        .filter(
          (path) =>
            path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
 -      )
--      .filter((path) => !isMacosFolder(path)),
+-      .filter((path) => !isMacosFolder(path, options.entryFlags)),
 +      ),
    );
  }

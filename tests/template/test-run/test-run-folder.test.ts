@@ -314,11 +314,27 @@ test(
   processWatchdog(1),
 );
 
+test.each([
+  ["1048576 Directory\n", true],
+  ["1081344 Directory\n", true],
+  ["32768 Directory\n", false],
+  ["2 Directory\n", false],
+  ["1048576 Regular File\n", false],
+  ["", false],
+])(
+  "an entry whose flags read %j counts as made by macOS: %p",
+  (flags, made) => {
+    expect(isMacosFolder("/entry", () => flags)).toBe(made);
+  },
+);
+
 test("only a folder that macOS itself keeps from being removed counts as made by macOS", () => {
   const made = join(folder("test-run-macos-"), "com.apple.tipsd");
   mkdirSync(made);
   expect(
-    [dirname(userInfo().homedir), process.execPath, made].map(isMacosFolder),
+    [dirname(userInfo().homedir), process.execPath, made].map((path) =>
+      isMacosFolder(path),
+    ),
   ).toEqual([process.platform === "darwin", false, false]);
 });
 

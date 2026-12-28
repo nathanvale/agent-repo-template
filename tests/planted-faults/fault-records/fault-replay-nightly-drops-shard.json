@@ -1,0 +1,7 @@
+{
+  "id": "fault-replay-nightly-drops-shard",
+  "patch": "tests/planted-faults/patches/fault-replay-nightly-drops-shard.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-shards.test.ts",
+  "title": "the nightly's shards hold every recorded planted fault exactly once, in near equal parts",
+  "source": "R292 fix(ci): split the fault replay nightly into shards"
+}

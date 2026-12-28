@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { dirname } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import {
   commit,
   git,
@@ -7,6 +8,7 @@ import {
   gitOutput,
   inherited,
 } from "../../support/git-fixture.ts";
+import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   type Job,
   jobOf,
@@ -24,6 +26,7 @@ import {
 } from "../../support/planted-fault-fixture.ts";
 import { processWatchdog, spawnBounded } from "../../support/process.ts";
 
+const folder = ownedFolders();
 const plantedFixture = createPlantedFaultFixture();
 
 const replayRun = (step: Step) =>
@@ -209,17 +212,19 @@ describe("the hosted check", () => {
 
   test("the fault replay nightly workflow runs once a day and on demand on main with read-only permissions, full history, KERNEL_REPOSITORY, a ninety-minute bound, and a fresh full replay that reads no Fault result store and is skipped only on a night whose commit's newest result that week is a pass", () => {
     const workflow = workflowOf("fault-replay-nightly.yml");
-    const job = jobOf("fault-replay-nightly.yml", "fault-replay-nightly");
+    const first = jobOf("fault-replay-nightly.yml", "earlier-result");
+    const shard = jobOf("fault-replay-nightly.yml", "fault-replay-shard");
+    const last = jobOf("fault-replay-nightly.yml", "fault-replay-nightly");
+    const shards = shard.strategy?.matrix.shard ?? [];
     expect([
       workflow.name,
       workflow.on,
       workflow.permissions,
       Object.keys(workflow.jobs),
-      job.if,
-      job.permissions,
-      job["runs-on"],
-      job["timeout-minutes"],
-      job.env,
+      Object.values(workflow.jobs).map(({ permissions }) => permissions),
+      first.if,
+      first["timeout-minutes"],
+      first.outputs,
     ]).toEqual([
       "Fault replay nightly",
       {
@@ -227,19 +232,43 @@ describe("the hosted check", () => {
         workflow_dispatch: null,
       },
       { contents: "read" },
-      ["fault-replay-nightly"],
+      ["earlier-result", "fault-replay-shard", "fault-replay-nightly"],
+      [undefined, undefined, undefined],
       "github.ref == 'refs/heads/main'",
-      undefined,
+      10,
+      {
+        attempt: "${{ github.run_attempt }}",
+        commit: "${{ steps.commit.outputs.commit }}",
+        results,
+        passed:
+          "${{ endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}",
+      },
+    ]);
+    expect([
+      shard.needs,
+      shard.if,
+      shard["runs-on"],
+      shard["timeout-minutes"],
+      shard.env,
+      shard.strategy,
+    ]).toEqual([
+      "earlier-result",
+      "needs.earlier-result.outputs.passed != 'true'",
       "ubuntu-latest",
       90,
       { KERNEL_REPOSITORY: "${{ github.workspace }}/../agent-cli-kernel" },
+      {
+        "fail-fast": false,
+        matrix: { shard: shards.map((_, index) => index + 1) },
+      },
     ]);
-    expect(job.steps).toEqual([
+    expect(shards.length).toBeGreaterThan(1);
+    expect(first.steps).toEqual([
       { uses: "actions/checkout@v4", with: { "fetch-depth": 0 } },
       {
         name: "Name the commit and the week this replay proves",
         id: "commit",
-        run: 'mkdir -p "$RUNNER_TEMP/fault-replay-result"\ngit rev-parse HEAD > "$RUNNER_TEMP/fault-replay-result/commit"\necho "results=fault-replay-result-$(date -u +%G-%V)-$(git rev-parse HEAD)-" >> "$GITHUB_OUTPUT"\n',
+        run: 'mkdir -p "$RUNNER_TEMP/fault-replay-result"\ngit rev-parse HEAD > "$RUNNER_TEMP/fault-replay-result/commit"\necho "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"\necho "results=fault-replay-result-$(date -u +%G-%V)-$(git rev-parse HEAD)-" >> "$GITHUB_OUTPUT"\n',
       },
       {
         name: "Look for the newest result on this commit this week",
@@ -262,9 +291,11 @@ describe("the hosted check", () => {
           key: `${results}\${{ github.run_id }}-\${{ github.run_attempt }}-started`,
         },
       },
+    ]);
+    expect(shard.steps).toEqual([
+      { uses: "actions/checkout@v4", with: { "fetch-depth": 0 } },
       {
         id: "mise-install",
-        if: unlessPassed,
         uses: "jdx/mise-action@v5",
         with: { version: "2026.12.4", cache: false },
       },
@@ -273,18 +304,69 @@ describe("the hosted check", () => {
         if: "failure() && steps.mise-install.outcome == 'failure'",
         run: 'echo "D15: mise setup failed. Check the mise-install step output above; if mise.lock is out of date, run: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2\nexit 1\n',
       },
-      { run: "bun install --frozen-lockfile", if: unlessPassed },
-      { uses: sibling, if: unlessPassed },
-      { run: "bun run fault-replay --fresh", if: unlessPassed },
+      { run: "bun install --frozen-lockfile" },
+      { uses: sibling },
+      {
+        run: `bun run fault-replay --fresh --shard \${{ matrix.shard }}/${shards.length}`,
+      },
+    ]);
+    expect([last.needs, last.if, last["timeout-minutes"]]).toEqual([
+      ["earlier-result", "fault-replay-shard"],
+      "always() && needs.earlier-result.outputs.results != '' && needs.earlier-result.outputs.passed != 'true'",
+      10,
+    ]);
+    expect(last.steps.slice(1)).toEqual([
       {
         name: "Record this replay's result, so a later failure withdraws an earlier pass",
-        if: `always() && steps.commit.outputs.results != '' && ${notPassed}`,
+        if: "always()",
         uses: "actions/cache/save@v4",
         with: {
           path: resultFolder,
-          key: `${results}\${{ github.run_id }}-\${{ github.run_attempt }}-\${{ job.status }}`,
+          key: "${{ needs.earlier-result.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-${{ job.status }}",
         },
       },
     ]);
   });
+
+  test.each([
+    ["success", "1", 0, ""],
+    ["failure", "1", 1, "the shards ended as 'failure'"],
+    ["cancelled", "1", 1, "the shards ended as 'cancelled'"],
+    ["skipped", "1", 1, "the shards ended as 'skipped'"],
+    ["success", "2", 1, "only some jobs were rerun"],
+  ])(
+    "the fault replay nightly verdict, with shards %s and run attempt %s, exits %i",
+    async (shards, attempt, exit, cause) => {
+      const last = jobOf("fault-replay-nightly.yml", "fault-replay-nightly");
+      const [verdict] = last.steps;
+      expect(verdict?.env).toEqual({
+        COMMIT: "${{ needs.earlier-result.outputs.commit }}",
+        SHARDS: "${{ needs.fault-replay-shard.result }}",
+        STARTED_ATTEMPT: "${{ needs.earlier-result.outputs.attempt }}",
+      });
+      const temporary = folder("nightly-verdict-");
+      const run = await spawnBounded(
+        ["bash", "-e", "-c", verdict?.run ?? "exit 99"],
+        {
+          cwd: temporary,
+          env: {
+            ...inherited(),
+            RUNNER_TEMP: temporary,
+            GITHUB_RUN_ATTEMPT: attempt,
+            COMMIT: "abc123",
+            SHARDS: shards,
+            STARTED_ATTEMPT: "1",
+          },
+          boundMilliseconds: 15_000,
+          processGroup: true,
+        },
+      );
+      expect(run.exit).toBe(exit);
+      expect(run.stdout).toContain(cause);
+      if (exit !== 0) expect(run.stdout).toContain("Repair: ");
+      expect(
+        readFileSync(join(temporary, "fault-replay-result/commit"), "utf8"),
+      ).toBe("abc123\n");
+    },
+  );
 });

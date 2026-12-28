@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -100,7 +100,7 @@
+         run: |
+           mkdir -p "$RUNNER_TEMP/fault-replay-result"
+           echo "$COMMIT" > "$RUNNER_TEMP/fault-replay-result/commit"
+-          if [ "$STARTED_ATTEMPT" != "$GITHUB_RUN_ATTEMPT" ]; then
++          if [ -z "$STARTED_ATTEMPT" ]; then
+             echo "::error::Fault replay nightly: only some jobs were rerun, so shards from attempt ${STARTED_ATTEMPT} would count as passed now. Repair: choose Re-run all jobs."
+             exit 1
+           fi

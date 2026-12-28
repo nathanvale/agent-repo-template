@@ -117,6 +117,15 @@ export function faultReplayRunCommand() {
           value: idValue,
         },
         {
+          name: "--shard",
+          aliases: [],
+          summary:
+            "Replay one part of every planted fault, as <index>/<count>; the shards 1/N to N/N together hold each fault exactly once.",
+          required: false,
+          repeatable: false,
+          value: { ...idValue, pattern: "^[0-9]{1,4}/[0-9]{1,4}$" },
+        },
+        {
           name: "--fresh",
           aliases: [],
           summary:
@@ -130,6 +139,9 @@ export function faultReplayRunCommand() {
       constraints: [
         { kind: "exclusive", members: ["id", "--changed-since"] },
         { kind: "exclusive", members: ["--id", "--changed-since"] },
+        { kind: "exclusive", members: ["id", "--shard"] },
+        { kind: "exclusive", members: ["--id", "--shard"] },
+        { kind: "exclusive", members: ["--changed-since", "--shard"] },
       ],
       deadlineSupported: false,
       additionalArguments: false,
@@ -178,8 +190,8 @@ export function faultReplayRunCommand() {
       ),
       replayStation(
         "DOMAIN_FAULT_REPLAY_INVALID",
-        "tests/planted-faults/fault-records, a patch file, --changed-since base, or FAULT_REPLAY_STEP_SECONDS is invalid.",
-        "Reading records, resolving the base commit, or running git failed.",
+        "tests/planted-faults/fault-records, a patch file, --changed-since base, --shard, or FAULT_REPLAY_STEP_SECONDS is invalid.",
+        "Reading records, resolving the base commit, choosing the shard, or running git failed.",
       ),
     ],
     run: async (input, context) => {
@@ -191,7 +203,12 @@ export function faultReplayRunCommand() {
         ...(input["--id"] ?? []),
       ].flatMap((value) => (value === undefined ? [] : [value]));
       try {
-        const selection = selectFaultIds(root, ids, input["--changed-since"]);
+        const selection = selectFaultIds(
+          root,
+          ids,
+          input["--changed-since"],
+          input["--shard"],
+        );
         if (selection.kind === "none")
           return context.result(
             { commandIdentity: replayIdentity, causeCode: succeeded },

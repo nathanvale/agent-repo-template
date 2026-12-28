@@ -34,7 +34,7 @@ export async function refusalsWithoutPlantedFault(root: string, base: string) {
 }
 
 export const replayInvalidRepair =
-  "fix the fault record, patch file, base commit or environment setting the message names, then run bun run fault-replay again.";
+  "fix the fault record, patch file, base commit, shard or environment setting the message names, then run bun run fault-replay again.";
 
 export const addInvalidRepair =
   "pass a valid commit sha, source path, existing test file and title, then run planted-fault add again.";
@@ -69,13 +69,32 @@ export function formatPlantedFaultError(
   return raw.includes("Repair:") ? raw : `${raw} Repair: ${fallback}`;
 }
 
+export function shardFaultIds(root: string, shard: string): readonly string[] {
+  const faults = readRecordsOrThrow(root);
+  const [index = 0, count = 0] = shard.split("/").map(Number);
+  if (index < 1 || index > count)
+    throw new Error(
+      `--shard ${shard} names no shard: the index runs from 1 to the count, as in --shard 1/4.`,
+    );
+  if (faults.length > 0 && count > faults.length)
+    throw new Error(
+      `--shard ${shard} would leave a shard with nothing to replay: ${faultRecordsFolder} holds ${faults.length} fault records, so the count is at most ${faults.length}.`,
+    );
+  return faults
+    .filter((_, position) => position % count === index - 1)
+    .map(({ id }) => id);
+}
+
 export function selectFaultIds(
   root: string,
   ids: readonly string[],
   changedSince: string | undefined,
+  shard?: string,
 ):
   | { readonly kind: "none"; readonly short: string }
   | { readonly kind: "ids"; readonly ids: readonly string[] } {
+  if (shard !== undefined)
+    return { kind: "ids", ids: shardFaultIds(root, shard) };
   if (changedSince === undefined) return { kind: "ids", ids };
   if (readRecordsOrThrow(root).length === 0) return { kind: "ids", ids: [] };
   const touched = faultsTouchedSince(root, changedSince);

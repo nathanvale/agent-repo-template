@@ -1,0 +1,7 @@
+{
+  "id": "in-process-types-file-refused",
+  "patch": "tests/planted-faults/patches/in-process-types-file-refused.patch",
+  "testFile": "tests/template/test-run/in-process-files-without-code.test.ts",
+  "title": "a source file with only types packages/parts/src/connection.ts passes while absent from the report",
+  "source": "chat-kit types files and stories refused by check:in-process-functions"
+}

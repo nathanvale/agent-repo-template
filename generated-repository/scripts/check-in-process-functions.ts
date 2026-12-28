@@ -1,6 +1,5 @@
 import {
   existsSync,
-  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -24,6 +23,11 @@ import {
   type RecordedFileEntry,
   reportRepair,
 } from "./in-process-functions-report.ts";
+import {
+  isRegularFile,
+  leavesNoRuntimeCode,
+  outOfScopeImports,
+} from "./in-process-source-files.ts";
 import { byCodeUnit } from "./recorded-hits-json.ts";
 import { parseJsonObject, readRootFile } from "./root-file.ts";
 import { entryRefusalOf, refusalLine, runEntry } from "./refusal-entry.ts";
@@ -42,7 +46,8 @@ export type InProcessRefusal = {
     | "absent-changed"
     | "unhit-exceeded"
     | "new-file-unhit"
-    | "stale-recorded";
+    | "stale-recorded"
+    | "story-imported";
   readonly cause: string;
   readonly repair: string;
 };
@@ -53,6 +58,7 @@ export type JudgeInput = {
   readonly changedPaths: readonly string[];
   readonly basePaths: ReadonlySet<string>;
   readonly fileExists: (path: string) => boolean;
+  readonly leavesNoRuntimeCode?: (path: string) => boolean;
   readonly recordedPath?: string;
   readonly templateOwned?: ReadonlySet<string>;
 };
@@ -85,6 +91,7 @@ function judgeChangedFile(
       (!isNew || input.templateOwned?.has(path) === true)
     )
       return undefined;
+    if (input.leavesNoRuntimeCode?.(path) === true) return undefined;
     return {
       kind: "absent-changed",
       cause: `${path} is absent from the coverage report (0 of its functions ran in-process).`,
@@ -289,8 +296,10 @@ function recordHits(
   for (const path of tracked) {
     const covered = coverage.get(path);
     const extra = approved === undefined ? {} : { approved };
-    if (covered === undefined) files[path] = { absent: true, reason, ...extra };
-    else if (covered.unhit > 0)
+    if (covered === undefined) {
+      if (!leavesNoRuntimeCode(root, path))
+        files[path] = { absent: true, reason, ...extra };
+    } else if (covered.unhit > 0)
       files[path] = { unhit: covered.unhit, reason, ...extra };
   }
   const outputPath = resolve(root, recordedPath);
@@ -330,9 +339,22 @@ function templateOwnedPaths(root: string): ReadonlySet<string> {
     : new Set();
 }
 
-function isRegularFile(root: string, path: string): boolean {
-  return (
-    lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true
+function judgeOutOfScopeImports(
+  root: string,
+  git: ReturnType<typeof branchGit>,
+): readonly InProcessRefusal[] {
+  const paths = gitPathList(git, [
+    "ls-files",
+    "--cached",
+    "--others",
+    "--exclude-standard",
+  ]);
+  return outOfScopeImports(root, [...new Set(paths)].toSorted(byCodeUnit)).map(
+    ({ importer, path }) => ({
+      kind: "story-imported",
+      cause: `${importer} imports the story ${path}. This check leaves stories out, so code that anything else uses cannot live in one.`,
+      repair: `move the code ${importer} needs out of ${path} into a file that is not a story, and import that file, then run bun run ${CHECK_NAME} again.`,
+    }),
   );
 }
 
@@ -398,12 +420,16 @@ export function runCheckInProcessFunctions(
     rerun: `bun run ${CHECK_NAME}`,
     env,
   });
+  const importRefusals = judgeOutOfScopeImports(args.root, git);
+  for (const refusal of importRefusals)
+    writeStderr(`${formatRefusalLine(refusal)}\n`);
   const needsReport =
     args.reports.length > 0 ||
     changedPaths.some(
       (path) => isInProcessScopePath(path) || path === args.recorded,
     );
-  if (discovered.length === 0 && !needsReport) return 0;
+  if (discovered.length === 0 && !needsReport)
+    return importRefusals.length > 0 ? 1 : 0;
   const targets =
     discovered.length > 0
       ? discovered
@@ -452,12 +478,13 @@ export function runCheckInProcessFunctions(
     changedPaths,
     basePaths,
     fileExists: (path) => isRegularFile(args.root, path),
+    leavesNoRuntimeCode: (path) => leavesNoRuntimeCode(args.root, path),
     recordedPath: args.recorded,
     templateOwned: templateOwnedPaths(args.root),
   });
   for (const refusal of refusals)
     writeStderr(`${formatRefusalLine(refusal)}\n`);
-  return refusals.length > 0 ? 1 : 0;
+  return refusals.length + importRefusals.length > 0 ? 1 : 0;
 }
 
 export const inProcessFunctionsRecordedList = {

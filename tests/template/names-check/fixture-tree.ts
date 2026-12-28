@@ -72,6 +72,7 @@ const sources = [
   "scripts/check-in-process-functions.ts",
   "generated-repository/scripts/check-in-process-functions.ts",
   "generated-repository/scripts/in-process-functions-report.ts",
+  "generated-repository/scripts/in-process-source-files.ts",
   "generated-repository/scripts/recorded-hits-json.ts",
   "generated-repository/scripts/branch-base.ts",
   "generated-repository/scripts/check-fallow-gate.ts",

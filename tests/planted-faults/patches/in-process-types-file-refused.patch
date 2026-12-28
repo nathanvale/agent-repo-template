@@ -1,0 +1,11 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -91,7 +91,6 @@
+       (!isNew || input.templateOwned?.has(path) === true)
+     )
+       return undefined;
+-    if (input.leavesNoRuntimeCode?.(path) === true) return undefined;
+     return {
+       kind: "absent-changed",
+       cause: `${path} is absent from the coverage report (0 of its functions ran in-process).`,

@@ -3,7 +3,7 @@ import { readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
   plantedFaultRecordsDir,
-  shardFaultIds,
+  selectFaultIds,
 } from "../../../src/planted-faults/planted-faults.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { workflowOf } from "../../support/hosted-check-fixture.ts";
@@ -13,6 +13,12 @@ import {
   timeout,
   verdicts,
 } from "../../support/planted-fault-fixture.ts";
+
+function shardFaultIds(shard: string): readonly string[] {
+  const selection = selectFaultIds(ROOT, [], undefined, shard);
+  if (selection.kind !== "ids") throw new Error(`shard ${shard} chose nothing`);
+  return selection.ids;
+}
 
 const { faultReplay, repositoryWithFault } = createPlantedFaultFixture();
 
@@ -27,7 +33,6 @@ describe("fault replay shards", () => {
     const command = job?.steps.at(-1)?.run ?? "";
     const parts = (job?.strategy?.matrix.shard ?? []).map((shard) =>
       shardFaultIds(
-        ROOT,
         command
           .replace("bun run fault-replay --fresh --shard ", "")
           .replace("${{ matrix.shard }}", String(shard)),
@@ -40,7 +45,7 @@ describe("fault replay shards", () => {
   });
 
   test.each(["0/2", "3/2", "1/0"])("refuses shard %s", (shard) => {
-    expect(() => shardFaultIds(ROOT, shard)).toThrow(
+    expect(() => shardFaultIds(shard)).toThrow(
       `--shard ${shard} names no shard`,
     );
   });

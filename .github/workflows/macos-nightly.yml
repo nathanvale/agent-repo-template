@@ -3,7 +3,9 @@ name: macOS nightly
 # The suite on hosted macOS once a night, not on every push (accepted
 # decision, 16 November 2026): some behaviour exists only on macOS, and
 # ci.yml runs on Linux. The suite is split into shards as in ci.yml: run whole,
-# it is stopped by the 30 minute limit of `bun run tasks`.
+# it is stopped by the 30 minute limit of `bun run tasks`. Each shard runs one
+# test file at a time: two at once on this 3-core runner outrun the tests' own
+# time limits.
 on:
   schedule:
     # 15:07 UTC: 02:07 in Melbourne during daylight saving (AEDT, UTC+11,
@@ -42,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,4 +61,4 @@ jobs:
           exit 1
       - run: bun install --frozen-lockfile
       - uses: ./.github/actions/kernel-sibling
-      - run: bunx turbo run build test --force --output-logs=errors-only -- --shard=${{ matrix.shard }}/3 --timings=tests/test-timings.json
+      - run: bunx turbo run build test --force --output-logs=errors-only -- --shard=${{ matrix.shard }}/5 --timings=tests/test-timings.json --parallel=1

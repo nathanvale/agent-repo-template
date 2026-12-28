@@ -85,6 +85,7 @@ clean_up() {
 }
 trap clean_up EXIT
 scratch=$(mktemp -d)
+# Keep original stderr for check_staged_types if scratch is removed.
 exec 3>&2
 
 # start_check <name> <command...>: the caller reads $! and settles it once. The

@@ -111,8 +111,12 @@ if [ -n "$hangs" ]; then
     done
     for pid in $(awk '/^settled (names|file-size|fallow) / { print $3 }' "$STEPS"); do
       tries=0
-      while kill -0 "$pid" 2>/dev/null && [ "$tries" -lt 200 ]; do
+      while kill -0 "$pid" 2>/dev/null; do
         tries=$((tries + 1))
+        if [ "$tries" -gt 200 ]; then
+          echo "$name never saw settled pid $pid end" >> "$STEPS"
+          exit 1
+        fi
         sleep 0.05
       done
     done
@@ -193,6 +197,11 @@ for arg do
   case "$arg" in
     /*) target=$arg ;;
     *) target="$PWD/$arg" ;;
+  esac
+  case "/$target/" in
+    */../*)
+      echo "rm stub refused path outside fixture: $arg" >&2
+      exit 99 ;;
   esac
   case "$target" in
     "$OUTER"/*|"$REAL_OUTER"/*) ;;
@@ -300,6 +309,7 @@ export function preCommitFixture(
   };
   return {
     root,
+    realRoot: realpathSync(root),
     steps,
     temporary,
     realTemporary: realpathSync(temporary),

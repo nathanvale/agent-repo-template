@@ -441,7 +441,8 @@ test(
         (path) =>
           !path.startsWith(`${change.temporary}/`) &&
           !path.startsWith(`${change.realTemporary}/`) &&
-          !path.startsWith(`${change.root}/.git/pre-commit-index.`),
+          !path.startsWith(`${change.root}/.git/pre-commit-index.`) &&
+          !path.startsWith(`${change.realRoot}/.git/pre-commit-index.`),
       );
     expect(outside, change.removedPaths().join("\n")).toEqual([]);
     expect(done.exit, done.stderr).toBe(1);

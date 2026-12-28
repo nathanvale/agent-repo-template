@@ -124,7 +124,7 @@ export function outOfScopeImports(
     const read = readRootedText(root, importer, SOURCE_BYTE_LIMIT);
     if (read.kind === "missing") return [];
     if (read.kind === "refused")
-      return [{ kind: "unreadable", importer, cause: read.message }];
+      return [{ kind: "unreadable", importer, cause: read.reason }];
     return [...new Set(importedSpecifiers(importer, read.text))].flatMap(
       (specifier) => {
         const path = fileOf(importer, specifier);

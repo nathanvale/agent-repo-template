@@ -246,7 +246,7 @@ describe("a Storybook story", () => {
     expect(run.code, run.stderr).toBe(1);
     expect(run.stderr).not.toContain("public/old.js");
     expect(run.stderr).toContain(
-      "check:in-process-functions: public/new.js changed and cannot be read",
+      "check:in-process-functions: public/new.js changed and cannot be read, so this check cannot tell whether it imports a story (reason: not-utf8).",
     );
     expect(run.stderr).toContain(absent("src/plain.ts"));
   });

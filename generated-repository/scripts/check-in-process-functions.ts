@@ -368,8 +368,8 @@ function judgeOutOfScopeImports(
     return [
       {
         kind: "story-imported",
-        cause: `${importer} changed and cannot be read, so this check cannot tell whether it imports a story (${found.cause.split(" Repair:")[0]}).`,
-        repair: `save ${importer} as UTF-8 text of at most 16 MiB, then run bun run ${CHECK_NAME} again.`,
+        cause: `${importer} changed and cannot be read, so this check cannot tell whether it imports a story (reason: ${found.cause}).`,
+        repair: `save ${importer} as UTF-8 text of at most 16 MiB in an ordinary file, then run bun run ${CHECK_NAME} again.`,
       },
     ];
   });

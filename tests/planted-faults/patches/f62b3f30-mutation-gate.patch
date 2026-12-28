@@ -1,13 +1,13 @@
 diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
-index 52c914f0..96a62cda 100644
+index 415c166a..e579b943 100644
 --- a/.github/workflows/mutation.yml
 +++ b/.github/workflows/mutation.yml
-@@ -45,7 +45,7 @@ jobs:
-             echo "No commit changed code since the last report." >> "$GITHUB_STEP_SUMMARY"
-             exit 0
+@@ -92,7 +92,7 @@ jobs:
+             fi
+             git diff "$base" HEAD -- "${kept[@]}" > "$changes"
            fi
--          node_modules/.bin/fallow mutation --changed-since "$base" --max-mutants "$MAX_MUTANTS" --format json --quiet > "$report"
-+          node_modules/.bin/fallow mutation --changed-since "$base" --max-mutants "$MAX_MUTANTS" --min-score 80 --format json --quiet > "$report"
+-          node_modules/.bin/fallow mutation --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --setup-timeout 25m --time-budget 25m --format json --quiet > "$report" || stop_with_cause "$report"
++          node_modules/.bin/fallow mutation --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --setup-timeout 25m --time-budget 25m --min-score 80 --format json --quiet > "$report" || stop_with_cause "$report"
            jq -r --arg base "$base" '
              "## Mutation run since \($base)",
              "",

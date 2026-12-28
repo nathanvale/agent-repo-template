@@ -17,9 +17,12 @@ export type Step = {
 export type Job = {
   readonly name?: string;
   readonly if?: string;
+  readonly needs?: string | readonly string[];
+  readonly outputs?: Record<string, string>;
   readonly permissions?: Record<string, string>;
   readonly "runs-on"?: string;
   readonly strategy?: {
+    readonly "fail-fast"?: boolean;
     readonly matrix: { readonly shard: readonly number[] };
   };
   readonly "timeout-minutes"?: number;

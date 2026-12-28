@@ -163,7 +163,7 @@ describe("the hosted check", () => {
     expect(Object.hasOwn(macos.on, "schedule")).toBe(true);
     expect(jobOf("macos-nightly.yml", "check").if).toBeUndefined();
     expect(Object.hasOwn(faultReplay.on, "schedule")).toBe(true);
-    expect(jobOf("fault-replay-nightly.yml", "fault-replay-nightly").if).toBe(
+    expect(jobOf("fault-replay-nightly.yml", "earlier-result").if).toBe(
       "github.ref == 'refs/heads/main'",
     );
     expect(Object.hasOwn(hosted.on, "schedule")).toBe(true);
@@ -176,11 +176,7 @@ describe("the hosted check", () => {
     ["ci.yml", "fault-replay", "bun run fault-replay"],
     ["ci.yml", "upgrade-gate", "bun run upgrade-gate"],
     ["macos-nightly.yml", "check", "bun run check"],
-    [
-      "fault-replay-nightly.yml",
-      "fault-replay-nightly",
-      "bun run fault-replay",
-    ],
+    ["fault-replay-nightly.yml", "fault-replay-shard", "bun run fault-replay"],
     ["pin-verification.yml", "pin-verification", "bun run pin:verify"],
   ])(
     "%s job %s places the kernel repository beside the template after its checkout and before its tests",

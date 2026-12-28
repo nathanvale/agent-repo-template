@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -104,7 +104,7 @@
+             echo "::error::Fault replay nightly: only some jobs were rerun, so shards from attempt ${STARTED_ATTEMPT} would count as passed now. Repair: choose Re-run all jobs."
+             exit 1
+           fi
+-          if [ "$SHARDS" != "success" ]; then
++          if [ "$SHARDS" = "failure" ]; then
+             echo "::error::Fault replay nightly: the shards ended as '${SHARDS}', so not every planted fault was KILLED. Repair: open each fault-replay-shard job that is not green and follow its Repair lines, then choose Re-run all jobs."
+             exit 1
+           fi

@@ -1,0 +1,7 @@
+{
+  "id": "fault-replay-shard-empty",
+  "patch": "tests/planted-faults/patches/fault-replay-shard-empty.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-shards.test.ts",
+  "title": "--shard replays only its own part, and refuses a shard that would replay nothing",
+  "source": "R292 fix(ci): split the fault replay nightly into shards"
+}

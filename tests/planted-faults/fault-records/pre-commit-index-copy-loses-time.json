@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-index-copy-loses-time",
+  "patch": "tests/planted-faults/patches/pre-commit-index-copy-loses-time.patch",
+  "testFile": "tests/template/names-check/pre-commit-index.test.ts",
+  "title": "^\\.githooks/pre-commit keeps .*edited again in the second it was staged",
+  "source": "Review of the private index copies at 04c8d253, 29 December 2026: a plain copy of the index hid a same-second edit, so lint read the working file"
+}

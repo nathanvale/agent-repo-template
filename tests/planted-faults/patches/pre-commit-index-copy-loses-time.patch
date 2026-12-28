@@ -1,0 +1,12 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -226,7 +226,7 @@
+ # notice an edit made in the same second as staging.
+ copy_index() {
+   if ! mkdir -p "${1%/*}" ||
+-    ! cp -p "$(git rev-parse --git-path index)" "$1"; then
++    ! cp "$(git rev-parse --git-path index)" "$1"; then
+     echo "pre-commit: could not copy the Git index (above). Repair: resolve the filesystem error, such as a full disk, then commit again." >&2
+     exit 1
+   fi

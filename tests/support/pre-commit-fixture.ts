@@ -303,7 +303,7 @@ export function preCommitFixture(
     writeExecutable(
       join(root, "node_modules/.bin"),
       tool,
-      `cd "$ROOT" && exec "$STEP" ${name}`,
+      `cd "$ROOT" && echo "$*" > "$STEPS.${name}.args" && exec "$STEP" ${name}`,
     );
   write(root, "node_modules/tiktoken/package.json", "{}\n");
   write(root, ".gitignore", "node_modules\n");

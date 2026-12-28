@@ -104,9 +104,10 @@ clean_up() {
   if [ -n "$checks_running" ]; then
     stop_checks
   fi
-  [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index"
-  [ -z "$fallow_folder" ] || rm -rf -- "$fallow_folder"
-  [ -z "$scratch" ] || rm -rf -- "$scratch"
+  # A removal that fails says so itself, and must not stop the next one.
+  [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index" || true
+  [ -z "$fallow_folder" ] || rm -rf -- "$fallow_folder" || true
+  [ -z "$scratch" ] || rm -rf -- "$scratch" || true
 }
 trap clean_up EXIT
 # macOS mktemp -d ignores TMPDIR unless it is given the whole path.
@@ -191,8 +192,11 @@ write_staged_format() {
 
 # git write-tree and git diff can both replace the index they read. On Linux a
 # Bun check running beside them can then fail to find it, so each gets a copy.
+# The copy keeps the index's time: Git compares it with a file's own time to
+# notice an edit made in the same second as staging.
 copy_index() {
-  if ! cp "$(git rev-parse --git-path index)" "$1"; then
+  if ! mkdir -p "${1%/*}" ||
+    ! cp -p "$(git rev-parse --git-path index)" "$1"; then
     echo "pre-commit: could not copy the Git index (above). Repair: resolve the filesystem error, such as a full disk, then commit again." >&2
     exit 1
   fi
@@ -234,7 +238,6 @@ check_fallow() {
     '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
     '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
     'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
-    mkdir "$fallow_folder"
     copy_index "$fallow_folder/index"
     fallow_status=0
     sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
@@ -249,8 +252,8 @@ check_fallow() {
 
 git_dir=$(git rev-parse --absolute-git-dir)
 [ -n "$git_dir" ]
-# The gate takes only an index inside the Git folder. In a folder of its own, a
-# git write-tree that outlives a stopped hook cannot put the copy back.
+# The gate takes only an index inside the Git folder. A folder of its own also
+# holds the lock file git write-tree makes beside it, so both go together.
 fallow_folder="$git_dir/pre-commit-index.$$.fallow"
 
 # Formatting writes the index and the working tree, so it ends before any other

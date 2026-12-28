@@ -2,6 +2,6 @@
   "id": "pre-commit-index-copy-outlives-hook",
   "patch": "tests/planted-faults/patches/pre-commit-index-copy-outlives-hook.patch",
   "testFile": "tests/template/names-check/pre-commit-index.test.ts",
-  "title": "^\\.githooks/pre-commit keeps .*leaves no index copy, even after that write ends",
-  "source": "Review of the private index copies at 3a42588d, 29 December 2026: git write-tree outlived a stopped hook and wrote the copy back"
+  "title": "waits for that write to end and leaves no index copy",
+  "source": "Review of the private index copies at 04c8d253, 29 December 2026: a stopped gate left git write-tree running, and it wrote inside the folder being removed"
 }

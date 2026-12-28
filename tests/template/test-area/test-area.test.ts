@@ -181,7 +181,7 @@ describe("runTestArea", () => {
     expect(outputOf(outcome)).toContain(
       Bun.version === repoPin
         ? `ok bun: Bun ${repoPin} matches`
-        : `WARN bun: D5: found Bun ${Bun.version}, above mise.toml bun pin ${repoPin}`,
+        : `WARN bun: D5: found Bun ${Bun.version}, above pinned Bun ${repoPin} (`,
     );
     expect(outputOf(outcome)).toContain("ok toolchain: ");
     expect(outputOf(outcome)).toContain("ok fallow: fallow doctor passes.");

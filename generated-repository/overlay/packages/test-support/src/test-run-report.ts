@@ -89,7 +89,7 @@ class ReportReader {
     const raw = new RegExp(`\\s${n}="([^"]*)"`).exec(a)?.[1];
     if (raw === undefined) return undefined;
     const v = decoded(raw);
-    if (v === undefined) this.ok = false;
+    if (v === undefined) this.fail();
     return v;
   }
   tag(c: boolean, n: string, a: string, alone: boolean) {
@@ -102,7 +102,7 @@ class ReportReader {
   }
   endDetail(c: boolean, n: string) {
     if (c && n === this.detail) this.detail = undefined;
-    else this.ok = false;
+    else this.fail();
   }
   closeTag(n: string) {
     if (n === "testsuite") return this.closeSuite();
@@ -173,8 +173,7 @@ export function readTestRunReport(text: string): TestRunReport {
   const root = rootPattern.exec(text.trim());
   const tests = count(root?.[1] ?? "", "tests");
   const failures = count(root?.[1] ?? "", "failures");
-  if (!Number.isSafeInteger(tests) || !Number.isSafeInteger(failures))
-    return { kind: "unreadable" };
+  if (!isInt(tests) || !isInt(failures)) return unreadable;
   const reader = new ReportReader();
   for (const [, closing, name, attributes, alone] of (root?.[2] ?? "").matchAll(
     tagPattern,
@@ -337,7 +336,8 @@ export function countFiles(
 ): FileCount {
   if (s.kind === "unreadable") return { kind: "unsummarised" };
   if (s.kind !== "read") return s;
-  const listed = new Set(r.files.map((f) => f.file));
+  // Platform: Bun 1.5.0 lists empty files.
+  const listed = new Set(r.files.filter((f) => f.tests).map((f) => f.file));
   const missing = s.files - listed.size;
   if (missing === 0) return { kind: "complete" };
   if (missing < 0) return { kind: "extra", ran: s.files, listed: listed.size };

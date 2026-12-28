@@ -213,8 +213,10 @@ describe("cli front door and doctor route", () => {
       expect(envelope.result.exitCode, result.stderr).toBe(0);
       expect(envelope.result.data.ready).toBe(true);
       const checks = envelope.result.data.results.map((f) => f.check);
-      expect(checks.slice(0, 9).join(" ")).toBe(
-        "bun mise toolchain fallow cache load push main audit",
+      const bunChecks = Bun.version === repoPin ? "bun" : "bun bun";
+      const expected = `${bunChecks} mise toolchain fallow cache load push main audit`;
+      expect(checks.slice(0, expected.split(" ").length).join(" ")).toBe(
+        expected,
       );
       expect(checks).toContain("agent-env");
       expect(checks).toContain("telemetry");
@@ -235,7 +237,7 @@ describe("cli front door and doctor route", () => {
       expect(result.stdout).toContain(
         Bun.version === repoPin
           ? `ok bun: Bun ${repoPin} matches the toolchain pin (${repoPin}, Support floor >=${repoPin} <${String(Number(repoPin.split(".")[0]) + 1)}.0.0).`
-          : `WARN bun: D5: found Bun ${Bun.version}, above mise.toml bun pin ${repoPin}`,
+          : `WARN bun: D5: found Bun ${Bun.version}, above pinned Bun ${repoPin} (`,
       );
       expect(result.stdout).toContain(
         "ok toolchain: node_modules resolves the accepted lint, compiler and semantic backends.",

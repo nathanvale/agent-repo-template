@@ -1,10 +1,11 @@
 diff --git a/src/planted-faults/verdict.ts b/src/planted-faults/verdict.ts
 --- a/src/planted-faults/verdict.ts
 +++ b/src/planted-faults/verdict.ts
-@@ -119,6 +119,7 @@ export async function judged(
+@@ -120,6 +120,7 @@
+     );
    const patched = await faulted();
    if (patched.passed) return { kind: "SURVIVED" };
 +  return { kind: "KILLED", failing: [] };
    const withPatch = (cause: string) =>
      broken(`fails with the patch applied, ${cause}`, patched);
-   if (patched.results === undefined)
+   if (

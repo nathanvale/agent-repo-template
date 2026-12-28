@@ -8,6 +8,8 @@ export type Verdict =
   | { kind: "TIMEOUT"; step: string };
 
 const timeoutErrorName = "TimeoutError";
+// Platform: Bun 1.5.0 reports a test file that cannot load as one test with this name; 1.4.5 writes no report.
+const unloadedFileTestName = "(unhandled error)";
 
 export type TestResult = {
   name: string;
@@ -120,7 +122,10 @@ export async function judged(
   if (patched.passed) return { kind: "SURVIVED" };
   const withPatch = (cause: string) =>
     broken(`fails with the patch applied, ${cause}`, patched);
-  if (patched.results === undefined)
+  if (
+    patched.results === undefined ||
+    patched.results.every(({ name }) => name === unloadedFileTestName)
+  )
     return withPatch("but its test file did not load");
   const patchedTwice = twice(patched.results);
   if (patchedTwice !== "")

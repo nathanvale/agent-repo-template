@@ -15,7 +15,7 @@ const repoFloorRange = `>=${repoPin} <${String(Number(repoPin.split(".")[0]) + 1
 function expectedPinStatus(floorText: string): string {
   return Bun.version === repoPin
     ? `ok bun: Bun ${repoPin} matches the toolchain pin (${repoPin}, Support floor ${floorText}).`
-    : `WARN bun: D5: found Bun ${Bun.version}, above mise.toml bun pin ${repoPin}`;
+    : `WARN bun: D5: found Bun ${Bun.version}, above pinned Bun ${repoPin} (Support floor ${floorText}).`;
 }
 
 afterAll(cleanup);

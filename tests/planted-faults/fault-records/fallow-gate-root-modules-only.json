@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-root-modules-only",
+  "patch": "tests/planted-faults/patches/fallow-gate-root-modules-only.patch",
+  "testFile": "tests/template/fallow/fallow-gate-workspace.test.ts",
+  "title": "^in a pushed Workspace repository the staged gate reads each package's own node_modules",
+  "source": "8fbad989 fix(fallow): give the staged gate each workspace package's node_modules"
+}

@@ -3,5 +3,6 @@
   "patch": "tests/planted-faults/patches/test-run-late-failure-exit-code.patch",
   "testFile": "tests/template/test-run/test-run-late-failure.test.ts",
   "title": "^the test run fails when a test sets process\\.exitCode = 1, naming the code and a repair$",
-  "source": "R267: preload refuses non-zero process.exitCode left by a test"
+  "source": "R267: preload refuses non-zero process.exitCode left by a test",
+  "keepLateFailureWait": true
 }

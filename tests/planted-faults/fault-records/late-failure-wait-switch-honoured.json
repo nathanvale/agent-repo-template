@@ -1,0 +1,8 @@
+{
+  "id": "late-failure-wait-switch-honoured",
+  "patch": "tests/planted-faults/patches/late-failure-wait-switch-honoured.patch",
+  "testFile": "tests/template/test-run/test-run-late-failure-replay.test.ts",
+  "title": "^a live switch file from fault replay turns the late failure wait off, so a late timer throw is not caught$",
+  "source": "3fd58df5 fix(fault-replay): skip the late failure wait during planted-fault replay",
+  "keepLateFailureWait": true
+}

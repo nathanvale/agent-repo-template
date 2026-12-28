@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -192,7 +192,7 @@
+         await inTree(
+           [process.execPath, ...testArgs(fault), ...args],
+           lease === undefined
+-            ? ["npm_lifecycle_event", lateFailureWaitOffVariable]
++            ? ["npm_lifecycle_event"]
+             : ["npm_lifecycle_event"],
+           lease?.overrides,
+         ),

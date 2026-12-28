@@ -1,0 +1,7 @@
+{
+  "id": "late-failure-wait-overlay-preload",
+  "patch": "tests/planted-faults/patches/late-failure-wait-overlay-preload.patch",
+  "testFile": "tests/template/fault-replay/planted-fault-late-failure-wait-record.test.ts",
+  "title": "^fault replay refuses a fault record that patches the Overlay's test preload without keepLateFailureWait, naming the repair$",
+  "source": "3fd58df5 fix(fault-replay): skip the late failure wait during planted-fault replay"
+}

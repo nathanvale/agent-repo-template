@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/records.ts b/src/planted-faults/records.ts
+--- a/src/planted-faults/records.ts
++++ b/src/planted-faults/records.ts
+@@ -149,7 +149,7 @@
+ ): FlagProblem | undefined {
+   if (flags.keepLateFailureWait === true || patch === undefined)
+     return undefined;
+-  if (!patchChangesLateFailureWait(patch)) return undefined;
++  if (patch.length >= 0) return undefined;
+   return {
+     name: "keepLateFailureWait",
+     said: "patches the test preload's late failure wait without keepLateFailureWait",

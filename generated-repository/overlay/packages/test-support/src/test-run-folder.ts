@@ -1,12 +1,13 @@
 import { afterAll } from "bun:test";
-import { realpathSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { lstatSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { basename, isAbsolute, join } from "node:path";
 import { stopLiveGroups } from "./process-runner.ts";
 import { refusalDocsUrl, refusalLine } from "./refusal-entry.ts";
 import { holdTestOutput } from "./quiet-passing-tests.ts";
 import {
   faultResultStoreVariable,
   insideFolder,
+  lateFailureWaitOffVariable,
   stopProcess,
   teardownMark,
   testRunFolderVariable,
@@ -96,8 +97,28 @@ else
   );
 
 const lateFailureWaitMilliseconds = 1_000;
+const replayLeaseToken = /^[0-9a-f]{32}$/;
+
+// Interface: only fault replay turns the late failure wait off, by passing
+// <token>:<lease file> for a lease file it wrote, named for that token.
+function replayTurnedWaitOff(raw: string | undefined): boolean {
+  if (raw === undefined) return false;
+  const separator = raw.indexOf(":");
+  if (separator === -1) return false;
+  const token = raw.slice(0, separator);
+  const leasePath = raw.slice(separator + 1);
+  if (!replayLeaseToken.test(token) || !isAbsolute(leasePath)) return false;
+  if (basename(leasePath) !== `late-failure-wait-${token}.lease`) return false;
+  return lstatSync(leasePath, { throwIfNoEntry: false })?.isFile() === true;
+}
+
+const lateFailureWaitOn = !replayTurnedWaitOff(
+  process.env[lateFailureWaitOffVariable],
+);
+delete process.env[lateFailureWaitOffVariable];
 
 async function guardLateFailures(): Promise<void> {
+  if (!lateFailureWaitOn) return;
   if (
     Number.isInteger(testRunProcess) &&
     testRunProcess > 0 &&

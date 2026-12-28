@@ -3,5 +3,6 @@
   "patch": "tests/planted-faults/patches/test-output-quiet-passing.patch",
   "testFile": "tests/template/test-run/test-output.test.ts",
   "title": "^a passing test prints no pass line and no console output, and a failing test prints both$",
-  "source": "ticket 266: preload holds passing test console output and replays only on failure"
+  "source": "ticket 266: preload holds passing test console output and replays only on failure",
+  "keepLateFailureWait": true
 }

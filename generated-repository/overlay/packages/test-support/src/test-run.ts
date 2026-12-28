@@ -197,12 +197,19 @@ function isLiveRunFolder(path: string): boolean {
 
 const bunNodeFolder = `bun-node-${process.getuid?.()}-${Bun.revision.slice(0, 9)}`;
 
-function isBunOwnFolder(
+// Platform: on a fresh Mac, macOS services make a folder each in the user's
+// temp folder, named for the service, while tests run.
+const macosFolder = /^(?:com\.apple\.[\w.+-]+|betaenrollmentagent)$/;
+
+function isOthersFolder(
   folder: string,
   name: string,
   stateFolder: string | undefined,
 ): boolean {
-  if (name !== bunNodeFolder || folder === stateFolder) return false;
+  const known =
+    name === bunNodeFolder ||
+    (process.platform === "darwin" && macosFolder.test(name));
+  if (!known || folder === stateFolder) return false;
   try {
     return lstatSync(join(folder, name)).isDirectory();
   } catch {
@@ -230,7 +237,7 @@ function leftoversOf(
     [...namesIn(folder)]
       .filter(
         (name) =>
-          !isBunOwnFolder(folder, name, stateFolder) &&
+          !isOthersFolder(folder, name, stateFolder) &&
           !before.get(folder)?.has(name),
       )
       .map((name) => join(folder, name))
@@ -312,7 +319,7 @@ function leftoverProblems(
       `Tests left ${leftovers.length} entry(ies) in the system temp folder, outside the test run folder:\n${list}\nRepair: make temporary files under os.tmpdir() (testFolder from @repo/test-support, in packages/test-support/tests/support/test-folder.ts) and pass process.env to each child, so they land in the test run folder; write no fixed temp path. Then remove the entries above.`,
     ];
   options.report(
-    `Warning: ${leftovers.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:\n${list}\nLeave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry owned by the user it runs as, other than a live test run folder or Bun's own bun-node folder, and names the repair.`,
+    `Warning: ${leftovers.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:\n${list}\nLeave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry owned by the user it runs as, other than a live test run folder, Bun's own bun-node folder or a folder macOS made for its own services, and names the repair.`,
   );
   return [];
 }

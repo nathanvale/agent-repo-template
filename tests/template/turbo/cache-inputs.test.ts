@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { processWatchdog } from "../../support/process.ts";
 import {
   addScript,
   copyForSuite,
@@ -205,41 +206,45 @@ describe("task hashes for generated environment values", () => {
 });
 
 describe("a turbo.json with one input removed fails the input table", () => {
-  test("removing the source input, warming the cache and changing a source file is refused", () => {
-    const copy = templateCopy("faulty-inputs-");
-    try {
-      rewriteJson(copy.root, "turbo.json", (config) => {
-        const tasks = jsonObject(config.tasks);
-        return {
-          ...config,
-          tasks: {
-            ...tasks,
-            test: {
-              ...jsonObject(tasks.test),
-              inputs: ["$TURBO_DEFAULT$", "!src/**"],
+  test(
+    "removing the source input, warming the cache and changing a source file is refused",
+    () => {
+      const copy = templateCopy("faulty-inputs-");
+      try {
+        rewriteJson(copy.root, "turbo.json", (config) => {
+          const tasks = jsonObject(config.tasks);
+          return {
+            ...config,
+            tasks: {
+              ...tasks,
+              test: {
+                ...jsonObject(tasks.test),
+                inputs: ["$TURBO_DEFAULT$", "!src/**"],
+              },
             },
-          },
-        };
-      });
-      addScript(copy.root, "test", "true");
-      const args = ["test", "--only"];
-      const warm = summarizedRun(copy.root, args);
-      expect(warm.tasks.get("test")?.cacheStatus).toBe("MISS");
-      expect(
-        rowProblems(
-          copy.root,
-          {
-            input: "source",
-            change: { file: "src/cli.ts" },
-            invalidates: ["test"],
-          },
-          args,
-        ),
-      ).toEqual([
-        `source: test kept hash ${warm.tasks.get("test")?.hash} and replays a stale cached result`,
-      ]);
-    } finally {
-      rmSync(copy.folder, { recursive: true, force: true });
-    }
-  });
+          };
+        });
+        addScript(copy.root, "test", "true");
+        const args = ["test", "--only"];
+        const warm = summarizedRun(copy.root, args);
+        expect(warm.tasks.get("test")?.cacheStatus).toBe("MISS");
+        expect(
+          rowProblems(
+            copy.root,
+            {
+              input: "source",
+              change: { file: "src/cli.ts" },
+              invalidates: ["test"],
+            },
+            args,
+          ),
+        ).toEqual([
+          `source: test kept hash ${warm.tasks.get("test")?.hash} and replays a stale cached result`,
+        ]);
+      } finally {
+        rmSync(copy.folder, { recursive: true, force: true });
+      }
+    },
+    processWatchdog(3),
+  );
 });

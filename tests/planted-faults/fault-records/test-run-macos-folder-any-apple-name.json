@@ -1,0 +1,7 @@
+{
+  "id": "test-run-macos-folder-any-apple-name",
+  "patch": "tests/planted-faults/patches/test-run-macos-folder-any-apple-name.patch",
+  "testFile": "tests/template/test-run/test-run-folder.test.ts",
+  "title": "^a strict test run on macOS ignores the folders macOS services make",
+  "source": "macOS nightly run 52373277877: every shard refused folders macOS made"
+}

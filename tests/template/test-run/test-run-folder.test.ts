@@ -287,6 +287,40 @@ test(
 );
 
 test(
+  "a strict test run on macOS ignores the folders macOS services make in a system temp folder, and still names a file, a lookalike and a folder in STATE_TEST_DIR",
+  async () => {
+    const temp = folder("test-run-temp-");
+    const stateDir = folder("test-run-state-");
+    const own = [
+      join(temp, "com.apple.WebKit.Networking+com.apple.textkit"),
+      join(temp, "betaenrollmentagent"),
+    ];
+    const lookalikes = [
+      join(temp, "com.apples.tipsd"),
+      join(stateDir, "com.apple.tipsd"),
+    ];
+    const file = join(temp, "com.apple.tipsd");
+    const root = specimen({
+      "tests/macos.test.ts": `import { test } from "bun:test";\nimport { mkdirSync, writeFileSync } from "node:fs";\ntest("makes five", () => { for (const path of ${JSON.stringify([...own, ...lookalikes])}) mkdirSync(path); writeFileSync(${JSON.stringify(file)}, ""); });\n`,
+    });
+    const run = await spawnBounded([process.execPath, "scripts/test-run.ts"], {
+      cwd: root,
+      env: outsideTestRun(temp, { STATE_TEST_DIR: stateDir, CI: "true" }),
+    });
+    expect(run.exit, run.stderr).toBe(1);
+    const named = [...own, ...lookalikes, file].filter((path) =>
+      run.stderr.includes(`\n  ${path}\n`),
+    );
+    expect(named).toEqual([
+      ...(process.platform === "darwin" ? [] : own),
+      ...lookalikes,
+      file,
+    ]);
+  },
+  processWatchdog(1),
+);
+
+test(
   "changing STATE_TEST_DIR mid-run does not let testFolder escape the test run folder",
   async () => {
     const temp = folder("test-run-temp-");

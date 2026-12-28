@@ -162,6 +162,7 @@ describe("the hosted check", () => {
     const hosted = workflowOf("ci.yml");
     expect(Object.hasOwn(macos.on, "schedule")).toBe(true);
     expect(jobOf("macos-nightly.yml", "check").if).toBeUndefined();
+    expect(jobOf("macos-nightly.yml", "test").if).toBeUndefined();
     expect(Object.hasOwn(faultReplay.on, "schedule")).toBe(true);
     expect(jobOf("fault-replay-nightly.yml", "fault-replay-nightly").if).toBe(
       "github.ref == 'refs/heads/main'",
@@ -171,11 +172,27 @@ describe("the hosted check", () => {
     expect(jobOf("ci.yml", "test").if).toBeUndefined();
   });
 
+  test("the macOS nightly runs the static checks and every shard of the whole suite, uncached", () => {
+    const { shard } = jobOf("macos-nightly.yml", "test").strategy?.matrix ?? {
+      shard: [],
+    };
+    const count = shard.length;
+    expect(count).toBeGreaterThan(1);
+    expect(shard).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+    expect(jobOf("macos-nightly.yml", "test").steps.at(-1)?.run).toBe(
+      `bunx turbo run build test --force --output-logs=errors-only -- --shard=\${{ matrix.shard }}/${count} --timings=tests/test-timings.json`,
+    );
+    expect(jobOf("macos-nightly.yml", "check").steps.at(-1)?.run).toBe(
+      "bun run check:static",
+    );
+  });
+
   test.each([
     ["ci.yml", "test", "turbo run build test"],
     ["ci.yml", "fault-replay", "bun run fault-replay"],
     ["ci.yml", "upgrade-gate", "bun run upgrade-gate"],
-    ["macos-nightly.yml", "check", "bun run check"],
+    ["macos-nightly.yml", "check", "bun run check:static"],
+    ["macos-nightly.yml", "test", "turbo run build test"],
     [
       "fault-replay-nightly.yml",
       "fault-replay-nightly",

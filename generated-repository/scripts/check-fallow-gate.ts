@@ -319,9 +319,8 @@ async function gateStagedTree(
   const commit = stagedCommit(root, staged);
   const audit = planGate(root, commit, env);
   const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
-  let restoreSignals = (): void => {};
+  const restoreSignals = holdSignals();
   try {
-    restoreSignals = holdSignals();
     return await auditStagedCommit(root, commit, audit.base, allowed, env);
   } finally {
     restoreSignals();

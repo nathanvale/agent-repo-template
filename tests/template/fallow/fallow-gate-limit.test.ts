@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, symlinkSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { runFallowGate } from "../../../generated-repository/scripts/check-fallow-gate.ts";
-import { runFallowProcess } from "../../../generated-repository/scripts/fallow-process.ts";
+import {
+  holdSignals,
+  runFallowProcess,
+} from "../../../generated-repository/scripts/fallow-process.ts";
 import {
   fakeFallowFixture,
   forceKillProcessGroup,
@@ -263,6 +266,28 @@ describe("the Fallow subprocess limit and cleanup", () => {
     }
     expect(gate.signalCode, stderr).toBeNull();
     expect(stdout, stderr).toBe("143");
+  });
+
+  test("holdSignals installs a callable listener for each termination signal and restores the exact prior listeners", () => {
+    const signals = ["SIGHUP", "SIGINT", "SIGTERM"] as const;
+    const before = signals.map((signal) => process.listeners(signal));
+    const restore = holdSignals();
+    try {
+      const during = signals.map((signal) => process.listeners(signal));
+      for (const [index, signal] of signals.entries()) {
+        const prior = before[index] ?? [];
+        const current = during[index] ?? [];
+        expect(current, signal).toHaveLength(prior.length + 1);
+        expect(current.slice(0, prior.length), signal).toEqual(prior);
+        const added = current.at(-1);
+        expect(typeof added, signal).toBe("function");
+        if (typeof added === "function") expect(added(signal)).toBeUndefined();
+      }
+    } finally {
+      restore();
+    }
+    const after = signals.map((signal) => process.listeners(signal));
+    expect(after).toEqual(before);
   });
 
   test("removes signal handlers after Fallow finishes", async () => {

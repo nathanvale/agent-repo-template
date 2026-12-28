@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-killed-check-passes",
+  "patch": "tests/planted-faults/patches/pre-commit-killed-check-passes.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "any one check that refuses, or that a signal kills",
+  "source": "perf(pre-commit): run the independent commit checks side by side"
+}

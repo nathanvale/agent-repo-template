@@ -1,0 +1,22 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -258,7 +258,6 @@
+     fallow_status=0
+     sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
+       bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || fallow_status=$?
+-    rm -f -- "$scratch/fallow-gate.pid"
+     if [ "$fallow_status" -ne 0 ]; then
+       echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
+       exit 1
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -219,7 +219,6 @@
+     fallow_status=0
+     sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
+       bun --no-install scripts/check-fallow-gate.ts --staged || fallow_status=$?
+-    rm -f -- "$scratch/fallow-gate.pid"
+     if [ "$fallow_status" -ne 0 ]; then
+       echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
+       exit 1

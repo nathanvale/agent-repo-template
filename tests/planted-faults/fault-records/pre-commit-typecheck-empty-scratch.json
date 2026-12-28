@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-typecheck-empty-scratch",
+  "patch": "tests/planted-faults/patches/pre-commit-typecheck-empty-scratch.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "when the hook's temp folder is removed before the types check resolves it",
+  "source": "fix(pre-commit): guard cleanup paths against empty command substitution"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-names-after-formatting",
+  "patch": "tests/planted-faults/patches/pre-commit-names-after-formatting.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "read the staged text from before formatting",
+  "source": "perf(pre-commit): run the independent commit checks side by side"
+}

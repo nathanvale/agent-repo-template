@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-unformatted-index-empty-git-dir",
+  "patch": "tests/planted-faults/patches/pre-commit-unformatted-index-empty-git-dir.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "when git rev-parse --absolute-git-dir fails",
+  "source": "fix(pre-commit): guard cleanup paths against empty command substitution"
+}

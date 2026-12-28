@@ -89,6 +89,10 @@ function withoutBunRunLines(stderr: string): string {
     .join("\n");
 }
 
+function inNameOrder(steps: string): string {
+  return steps.replace("names\nfile-size\n", "file-size\nnames\n");
+}
+
 async function commitNotes(
   fixture: HookFixture,
   options: {
@@ -115,7 +119,9 @@ async function commitNotes(
   return {
     exit: commit.exit,
     stderr: withoutBunRunLines(commit.stderr),
-    steps: existsSync(fixture.steps) ? readFileSync(fixture.steps, "utf8") : "",
+    steps: existsSync(fixture.steps)
+      ? inNameOrder(readFileSync(fixture.steps, "utf8"))
+      : "",
     committed: git(fixture.root, "rev-list", "--count", "HEAD") === "2",
   };
 }
@@ -128,7 +134,7 @@ describe("a generated repository's pre-commit hook runs the repository hook", ()
       expect(await commitNotes(fixture)).toEqual({
         exit: 0,
         stderr: "",
-        steps: "names\nfile-size\n",
+        steps: "file-size\nnames\n",
         committed: true,
       });
     },
@@ -143,7 +149,7 @@ describe("a generated repository's pre-commit hook runs the repository hook", ()
       expect(await commitNotes(fixture)).toEqual({
         exit: 0,
         stderr: "",
-        steps: `repository hook in ${fixture.root}\nnames\nfile-size\n`,
+        steps: `repository hook in ${fixture.root}\nfile-size\nnames\n`,
         committed: true,
       });
     },
@@ -170,7 +176,7 @@ describe("a generated repository's pre-commit hook runs the repository hook", ()
       expect(await commitNotes(fixture, { refusingCheck: "names" })).toEqual({
         exit: 1,
         stderr: "names refused\n",
-        steps: `repository hook in ${fixture.root}\nnames\n`,
+        steps: `repository hook in ${fixture.root}\nfile-size\nnames\n`,
         committed: false,
       });
     },

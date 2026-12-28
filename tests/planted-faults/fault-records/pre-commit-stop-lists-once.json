@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-stop-lists-once",
+  "patch": "tests/planted-faults/patches/pre-commit-stop-lists-once.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "a stopped hook also stops a process that a check starts",
+  "source": "fix(pre-commit): tell the Fallow gate apart by its process id"
+}

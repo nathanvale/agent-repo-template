@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-keeps-signal-handlers",
+  "patch": "tests/planted-faults/patches/fallow-gate-keeps-signal-handlers.patch",
+  "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
+  "title": "removes signal handlers when the staged gate cannot make its temp folder",
+  "source": "fix(fallow-gate): remove the signal handlers when the temp folder cannot be made"
+}

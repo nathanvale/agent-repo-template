@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-types-lock-index",
+  "patch": "tests/planted-faults/patches/pre-commit-types-lock-index.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "no check needs the index lock",
+  "source": "perf(pre-commit): run the independent commit checks side by side"
+}

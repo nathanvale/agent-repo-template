@@ -53,6 +53,17 @@ const signalExitCodes = {
   SIGTERM: 143,
 } as const satisfies Record<TerminationSignal, number>;
 
+// Platform: a signal with no listener ends Bun before any finally block runs. An
+// empty listener lets the gate remove its worktree, and runFallowProcess, which
+// adds its own, still stops Fallow for a signal that came before it started.
+export function holdSignals(): () => void {
+  const listener = (): void => {};
+  for (const signal of terminationSignals) process.on(signal, listener);
+  return () => {
+    for (const signal of terminationSignals) process.off(signal, listener);
+  };
+}
+
 type StopReason =
   | { readonly kind: "none" }
   | { readonly kind: "timeout" }

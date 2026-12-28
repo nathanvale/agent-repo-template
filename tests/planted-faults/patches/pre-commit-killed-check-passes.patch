@@ -1,0 +1,12 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -130,7 +130,7 @@
+     echo "pre-commit: the $1 check has no log, because the hook's temp folder went away while it ran. Repair: find what removes folders under ${TMPDIR:-/tmp}, then commit again." >&2
+     return 0
+   fi
+-  [ "$2" -ne 0 ] || return 0
++  [ "$2" -ne 0 ] && [ "$2" -lt 126 ] || return 0
+   checks_failed=1
+   [ "$2" -lt 126 ] ||
+     echo "pre-commit: the $1 check exited $2 before it finished. Repair: resolve what stopped it (above), then commit again." >&2

@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-checks-one-after-another",
+  "patch": "tests/planted-faults/patches/pre-commit-checks-one-after-another.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "every other check starts after formatting ends",
+  "source": "perf(pre-commit): run the independent commit checks side by side"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-no-ps-keeps-settled-check",
+  "patch": "tests/planted-faults/patches/pre-commit-no-ps-keeps-settled-check.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "without ps, a stopped hook omits settled checks",
+  "source": "fix(pre-commit): verify hook process group and drop settled pids on cleanup"
+}

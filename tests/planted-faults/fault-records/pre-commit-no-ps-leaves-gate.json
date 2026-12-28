@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-no-ps-leaves-gate",
+  "patch": "tests/planted-faults/patches/pre-commit-no-ps-leaves-gate.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "without ps, a stopped hook stops the Fallow gate",
+  "source": "fix(pre-commit): tell the Fallow gate apart by its process id"
+}

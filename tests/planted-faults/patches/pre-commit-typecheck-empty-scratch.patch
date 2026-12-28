@@ -1,0 +1,14 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -135,9 +135,7 @@
+   # git write-tree locks the index it reads, and the Fallow gate runs its own at
+   # the same moment, so this one reads a copy.
+   if ! {
+-    real_scratch=$(CDPATH= cd "$scratch" && pwd -P) &&
+-      [ -n "$real_scratch" ] &&
+-      snapshot="$real_scratch/typecheck" &&
++    snapshot=$(CDPATH= cd "$scratch" && pwd -P)/typecheck &&
+       mkdir "$snapshot" &&
+       cp "$(git rev-parse --git-path index)" "$snapshot/commit-index" &&
+       tree=$(GIT_INDEX_FILE="$snapshot/commit-index" git write-tree) &&

@@ -1,0 +1,7 @@
+{
+  "id": "fallow-process-hold-signals-leak",
+  "patch": "tests/planted-faults/patches/fallow-process-hold-signals-leak.patch",
+  "testFile": "tests/template/fallow/fallow-gate-limit.test.ts",
+  "title": "holdSignals installs a callable listener for each termination signal",
+  "source": "refactor(fallow): remove unused restoreSignals stub and cover holdSignals in-process"
+}

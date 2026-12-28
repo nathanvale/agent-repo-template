@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-tool-pid-any-group",
+  "patch": "tests/planted-faults/patches/pre-commit-tool-pid-any-group.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "a stopped hook never signals a bystander process",
+  "source": "fix(pre-commit): verify hook process group and drop settled pids on cleanup"
+}

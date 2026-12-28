@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-orphaned-tool-left",
+  "patch": "tests/planted-faults/patches/pre-commit-orphaned-tool-left.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "tool whose parent has already gone",
+  "source": "fix(pre-commit): stop a tool whose parent a signal has already ended"
+}

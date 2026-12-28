@@ -32,7 +32,7 @@ Preconditions:
 - **Red, Bun.** Record `doctor-red-bun` in `template`:
   `mise exec bun@<older> -- bun run --silent doctor` (for a version below the Support floor). Exit 3; stderr holds
   `FAIL bun: D4: found Bun <older>, below Support floor >=<floor>, pinned <pin>. Repair: run each command as mise exec bun@<pin> -- <command>.`
-  and ends `Done when bun run doctor passes.`
+  and, after the FAIL lines, `Done when bun run doctor passes.`
 - **Red, toolchain.** Record `doctor-red-toolchain` in `template`:
   `mv node_modules ../node_modules.aside && bun run --silent doctor; status=$?; mv ../node_modules.aside node_modules; exit $status`.
   Exit 1; stdout holds

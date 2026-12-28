@@ -1,4 +1,4 @@
-import { expect, setDefaultTimeout, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -20,8 +20,6 @@ import {
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { processWatchdog } from "../../support/process.ts";
 import { templateCopy, turbo } from "../../support/turbo-fixture.ts";
-
-setDefaultTimeout(processWatchdog(4));
 
 const turborepoBlockName = "turborepo-agent-rules";
 
@@ -162,22 +160,26 @@ test("a block rewrite leaves the text outside the block as it was", () => {
   expect(rewritten).not.toBe(agents);
 });
 
-test("Turborepo, run as an agent would run it, rewrites a changed block to the committed bytes and leaves the committed block alone", () => {
-  const copy = templateCopy("agents-block-");
-  try {
-    const file = join(copy.root, "AGENTS.md");
-    turbo(copy.root, ["ls"], { CLAUDECODE: "1" });
-    expect(readFileSync(file, "utf8")).toBe(agents);
-    writeFileSync(
-      file,
-      agents.replace(
-        markedBlockOf(agents, turborepoBlockName),
-        `<!-- BEGIN:${turborepoBlockName} -->\nchanged\n<!-- END:${turborepoBlockName} -->`,
-      ),
-    );
-    turbo(copy.root, ["ls"], { CLAUDECODE: "1" });
-    expect(readFileSync(file, "utf8")).toBe(agents);
-  } finally {
-    rmSync(copy.folder, { recursive: true, force: true });
-  }
-});
+test(
+  "Turborepo, run as an agent would run it, rewrites a changed block to the committed bytes and leaves the committed block alone",
+  () => {
+    const copy = templateCopy("agents-block-");
+    try {
+      const file = join(copy.root, "AGENTS.md");
+      turbo(copy.root, ["ls"], { CLAUDECODE: "1" });
+      expect(readFileSync(file, "utf8")).toBe(agents);
+      writeFileSync(
+        file,
+        agents.replace(
+          markedBlockOf(agents, turborepoBlockName),
+          `<!-- BEGIN:${turborepoBlockName} -->\nchanged\n<!-- END:${turborepoBlockName} -->`,
+        ),
+      );
+      turbo(copy.root, ["ls"], { CLAUDECODE: "1" });
+      expect(readFileSync(file, "utf8")).toBe(agents);
+    } finally {
+      rmSync(copy.folder, { recursive: true, force: true });
+    }
+  },
+  processWatchdog(2),
+);

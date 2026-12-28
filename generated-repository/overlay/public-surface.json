@@ -93,6 +93,7 @@
     "packages/test-support/src/test-run.ts#hostedCheckTestResultsFolder",
     "packages/test-support/src/test-run.ts#insideFolder",
     "packages/test-support/src/test-run.ts#lateFailureWaitOffVariable",
+    "packages/test-support/src/test-run.ts#isMacosFolder",
     "packages/test-support/src/test-run.ts#leftoverFolders",
     "packages/test-support/src/test-run.ts#runTests",
     "packages/test-support/src/test-run.ts#stopProcess",

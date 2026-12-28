@@ -1,11 +1,4 @@
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  setDefaultTimeout,
-  test,
-} from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
@@ -20,8 +13,6 @@ import {
   templateCopy,
   type RepositoryCopy,
 } from "../../support/turbo-fixture.ts";
-
-setDefaultTimeout(processWatchdog(4));
 
 const zeroSetting = /^0+(?:\.0+)?\s*[a-z]*$/i;
 const build = ["build"];
@@ -78,7 +69,7 @@ describe("a build cached in one git worktree", () => {
     second = join(copy.folder, "second-worktree");
     git(copy.root, "worktree", "add", "--quiet", "--detach", second, "HEAD");
     linkInstalledPackages(second);
-  });
+  }, processWatchdog(1));
   afterAll(() => rmSync(copy.folder, { recursive: true, force: true }));
 
   function secondWorktreeBuild(commit: string): readonly [string, string] {
@@ -92,20 +83,28 @@ describe("a build cached in one git worktree", () => {
     ];
   }
 
-  test("is a cache hit in a second worktree at a different path", () => {
-    expect(secondWorktreeBuild(git(copy.root, "rev-parse", "HEAD"))).toEqual([
-      "HIT",
-      "same hash",
-    ]);
-  });
+  test(
+    "is a cache hit in a second worktree at a different path",
+    () => {
+      expect(secondWorktreeBuild(git(copy.root, "rev-parse", "HEAD"))).toEqual([
+        "HIT",
+        "same hash",
+      ]);
+    },
+    processWatchdog(2),
+  );
 
-  test("misses in the second worktree when turbo.json sets a relative cacheDir", () => {
-    git(copy.root, "checkout", "--quiet", "main");
-    rewriteJson(copy.root, "turbo.json", (config) => ({
-      ...config,
-      cacheDir: ".turbo/cache",
-    }));
-    const ownCache = commitEverything(copy.root, "relative cacheDir");
-    expect(secondWorktreeBuild(ownCache)).toEqual(["MISS", "same hash"]);
-  });
+  test(
+    "misses in the second worktree when turbo.json sets a relative cacheDir",
+    () => {
+      git(copy.root, "checkout", "--quiet", "main");
+      rewriteJson(copy.root, "turbo.json", (config) => ({
+        ...config,
+        cacheDir: ".turbo/cache",
+      }));
+      const ownCache = commitEverything(copy.root, "relative cacheDir");
+      expect(secondWorktreeBuild(ownCache)).toEqual(["MISS", "same hash"]);
+    },
+    processWatchdog(2),
+  );
 });

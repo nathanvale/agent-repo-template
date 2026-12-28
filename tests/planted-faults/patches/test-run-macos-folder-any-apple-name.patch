@@ -5,7 +5,7 @@ diff --git a/scripts/test-run.ts b/scripts/test-run.ts
          (path) =>
            path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
        )
--      .filter((path) => !ownFolder(path)),
+-      .filter((path) => !isMacosFolder(path)),
 +      .filter((path) => !path.includes("com.apple.")),
    );
  }

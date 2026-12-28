@@ -313,7 +313,7 @@ describe("doctor", () => {
     );
   });
 
-  test("a run with a FAIL line ends on the line that says when the repair is done", () => {
+  test("a run with a FAIL line says when the repair is done", () => {
     const result = run(project(bunSupportFloor(repoPin)), doctor, doctorArgs);
 
     expect(result.exitCode, `${result.stderr}${result.stdout}`).toBe(3);

@@ -12,7 +12,7 @@ import { trialStep } from "../../../src/kernel-trial/kernel-trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
   insideFolder,
-  ownFolder,
+  isMacosFolder,
   leftoverFolders,
   stopProcess,
   testRunFolderVariable,
@@ -299,15 +299,17 @@ test(
   async () => {
     const temp = folder("test-run-temp-");
     const made = join(temp, "com.apple.tipsd");
+    const hidden = join(temp, "com.apple.hidden");
     const root = specimen({
-      "tests/macos.test.ts": `import { test } from "bun:test";\nimport { mkdirSync } from "node:fs";\ntest("makes one", () => { mkdirSync(${JSON.stringify(made)}); });\n`,
+      "tests/macos.test.ts": `import { test } from "bun:test";\nimport { mkdirSync } from "node:fs";\ntest("makes two", () => { mkdirSync(${JSON.stringify(made)}); mkdirSync(${JSON.stringify(hidden)}); if (process.platform === "darwin") Bun.spawnSync(["chflags", "hidden", ${JSON.stringify(hidden)}]); });\n`,
     });
     const run = await spawnBounded([process.execPath, "scripts/test-run.ts"], {
       cwd: root,
       env: outsideTestRun(temp, { CI: "true" }),
     });
     expect(run.exit, run.stderr).toBe(1);
-    expect(run.stderr).toContain(`\n  ${made}\n`);
+    for (const path of [made, hidden])
+      expect(run.stderr).toContain(`\n  ${path}\n`);
   },
   processWatchdog(1),
 );
@@ -316,7 +318,7 @@ test("only a folder that macOS itself keeps from being removed counts as made by
   const made = join(folder("test-run-macos-"), "com.apple.tipsd");
   mkdirSync(made);
   expect(
-    [dirname(userInfo().homedir), process.execPath, made].map(ownFolder),
+    [dirname(userInfo().homedir), process.execPath, made].map(isMacosFolder),
   ).toEqual([process.platform === "darwin", false, false]);
 });
 

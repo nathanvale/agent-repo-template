@@ -1,0 +1,7 @@
+{
+  "id": "test-run-macos-folder-any-flag",
+  "patch": "tests/planted-faults/patches/test-run-macos-folder-any-flag.patch",
+  "testFile": "tests/template/test-run/test-run-folder.test.ts",
+  "title": "^a strict test run still names a folder a test makes under a macOS service's name",
+  "source": "Review of the macOS nightly at c1d81251, 29 December 2026: a wider flag test let a hidden test folder escape"
+}

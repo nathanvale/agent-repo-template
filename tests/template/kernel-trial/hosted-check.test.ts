@@ -185,6 +185,11 @@ describe("the hosted check", () => {
     expect(jobOf("macos-nightly.yml", "check").steps.at(-1)?.run).toBe(
       "bun run check:static",
     );
+    for (const name of ["check", "test"]) {
+      const job = jobOf("macos-nightly.yml", name);
+      expect(Object.keys(job)).not.toContain("continue-on-error");
+      expect(Object.keys(job.steps.at(-1) ?? {})).toEqual(["run"]);
+    }
   });
 
   test.each([

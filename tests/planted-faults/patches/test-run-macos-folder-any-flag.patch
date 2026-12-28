@@ -1,0 +1,12 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -201,7 +201,7 @@
+   if (process.platform !== "darwin") return false;
+   const { stdout } = runBare(["stat", "-f", "%f %HT", path]);
+   const [flags, kind] = strictText.decode(stdout).trimEnd().split(" ");
+-  return kind === "Directory" && (Number(flags) & 0x10_0000) !== 0;
++  return kind === "Directory" && Number(flags) !== 0;
+ }
+ 
+ function isBunOwnFolder(

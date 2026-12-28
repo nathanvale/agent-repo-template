@@ -6,8 +6,10 @@ import {
   readdirSync,
   readFileSync,
   writeFileSync,
+  symlinkSync,
 } from "node:fs";
-import { join } from "node:path";
+import { userInfo } from "node:os";
+import { basename, dirname, join } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
   leftoverFolders,
@@ -360,6 +362,39 @@ test("l", () => {
     expect(mine.result.exitCode, mine.text).toBe(1);
     for (const name of ["planted-file", "planted-dir", "planted-link"])
       expect(mine.text).toContain(`\n  ${join(mine.temp, name)}`);
+  },
+  processWatchdog(1),
+);
+
+test(
+  "a strict test run names no folder that macOS keeps, and names what stands beside it",
+  async () => {
+    const temp = folder("test-run-temp-");
+    const seen = join(folder("test-run-seen-"), "seen");
+    symlinkSync(temp, seen);
+    const homes = dirname(userInfo().homedir);
+    const body = `import { test } from "bun:test";
+import { symlinkSync, unlinkSync } from "node:fs";
+test("shows the folder that holds the home folders", () => {
+  unlinkSync(process.env.SEEN);
+  symlinkSync(${JSON.stringify(dirname(homes))}, process.env.SEEN);
+});`;
+    const lines: string[] = [];
+    const result = await runTests([], {
+      cwd: specimen({ "tests/l.test.ts": body }),
+      env: outsideRun(temp, { SEEN: seen }),
+      leftoverFolders: [seen],
+      strict: true,
+      report: (line) => lines.push(line),
+      limitMilliseconds: bound,
+      leftoverOwner: 0,
+    });
+    const text = lines.join("\n");
+    expect(result.exitCode, text).toBe(1);
+    expect(text).toContain(`\n  ${join(seen, "etc")}\n`);
+    expect(text.includes(`\n  ${join(seen, basename(homes))}\n`)).toBe(
+      process.platform !== "darwin",
+    );
   },
   processWatchdog(1),
 );

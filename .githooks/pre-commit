@@ -82,15 +82,18 @@ clean_up() {
 }
 trap clean_up EXIT
 scratch=$(mktemp -d)
+exec 3>&2
 
 # start_check <name> <command...>: the caller reads $! and settles it once. The
 # trap makes a stopped check wait for its running tool before it exits.
 start_check() {
+  check_name=$1
   check_log="$scratch/$1.log"
   shift
   checks_running=1
   {
     trap 'exit 1' HUP INT TERM
+    [ "$check_name" = types ] || exec 3>&-
     "$@"
   } > "$check_log" 2>&1 &
   check_pids="$check_pids $!"
@@ -98,7 +101,7 @@ start_check() {
 
 checks_failed=0
 report_check() {
-  cat -- "$scratch/$1.log" >&2
+  [ ! -f "$scratch/$1.log" ] || cat -- "$scratch/$1.log" >&2
   [ "$2" -ne 0 ] || return 0
   checks_failed=1
   [ "$2" -lt 126 ] ||
@@ -119,7 +122,9 @@ check_staged_types() (
   # git write-tree locks the index it reads, and the Fallow gate runs its own at
   # the same moment, so this one reads a copy.
   if ! {
-    snapshot=$(CDPATH= cd "$scratch" && pwd -P)/typecheck &&
+    real_scratch=$(CDPATH= cd "$scratch" && pwd -P) &&
+      [ -n "$real_scratch" ] &&
+      snapshot="$real_scratch/typecheck" &&
       mkdir "$snapshot" &&
       cp "$(git rev-parse --git-path index)" "$snapshot/commit-index" &&
       tree=$(GIT_INDEX_FILE="$snapshot/commit-index" git write-tree) &&
@@ -128,12 +133,17 @@ check_staged_types() (
       GIT_INDEX_FILE="$snapshot/index" git --work-tree="$snapshot/project" checkout-index --all &&
       ln -s "$PWD/node_modules" "$snapshot/project/node_modules"
   }; then
-    echo "pre-commit: could not prepare the staged tree (above). Repair: resolve the Git or filesystem error and retry. Done when git commit reaches the staged type check." >&2
+    repair="pre-commit: could not prepare the staged tree (above). Repair: resolve the Git or filesystem error and retry. Done when git commit reaches the staged type check."
+    if [ -f "$scratch/types.log" ]; then
+      echo "$repair" >&2
+    else
+      echo "$repair" >&3
+    fi
     exit 1
   fi
 
   cd "$snapshot/project"
-  "$bin/tsc" --noEmit -p tsconfig.json || {
+  "$bin/tsc" --noEmit -p tsconfig.json 3>&- || {
     echo "pre-commit: TypeScript rejected the staged tree (above). Repair: fix the type errors and stage the repaired files. Done when git commit passes the staged type check." >&2
     exit 1
   }
@@ -246,7 +256,9 @@ if [ -n "$(staged | tr -d '\0')" ]; then
   if ! uses_primary_index || ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
     start_check format check_staged_blobs
   else
-    unformatted_index="$(git rev-parse --absolute-git-dir)/pre-commit-index.$$"
+    git_dir=$(git rev-parse --absolute-git-dir)
+    [ -n "$git_dir" ]
+    unformatted_index="$git_dir/pre-commit-index.$$"
     cp "$(git rev-parse --git-path index)" "$unformatted_index"
     start_check format write_staged_format
   fi

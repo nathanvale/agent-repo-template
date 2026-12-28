@@ -296,6 +296,26 @@ describe.each(hooks)("$hook runs its checks side by side", (hook) => {
     },
     processWatchdog(1),
   );
+  test(
+    "when git rev-parse --absolute-git-dir fails, clean_up never calls rm outside the hook temp folder",
+    async () => {
+      const change = preCommitFixture(folder, hook);
+      const done = await spawnBounded([".githooks/pre-commit"], {
+        cwd: change.root,
+        env: { ...change.env, FAIL_ABSOLUTE_GIT_DIR: "1" },
+      });
+      expect(done.exit).not.toBe(0);
+      const outside = change
+        .removedPaths()
+        .filter(
+          (path) =>
+            !path.startsWith(`${change.temporary}/`) &&
+            !path.startsWith(`${change.realTemporary}/`),
+        );
+      expect(outside, change.removedPaths().join("\n")).toEqual([]);
+    },
+    processWatchdog(1),
+  );
 });
 
 test(
@@ -308,6 +328,35 @@ test(
     );
     expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(143);
     expectNothingLeft(change, 1);
+  },
+  processWatchdog(1),
+);
+
+test(
+  "when the hook's temp folder is removed before the types check resolves it, the commit is refused and rm never aims outside that temp folder",
+  async () => {
+    const change = preCommitFixture(folder, templateHook);
+    const done = await spawnBounded([".githooks/pre-commit"], {
+      cwd: change.root,
+      env: {
+        ...change.env,
+        DROP_SCRATCH_BEFORE_TYPES: "1",
+        SIDE_BY_SIDE: "1",
+      },
+    });
+    const outside = change
+      .removedPaths()
+      .filter(
+        (path) =>
+          !path.startsWith(`${change.temporary}/`) &&
+          !path.startsWith(`${change.realTemporary}/`) &&
+          !path.startsWith(`${change.root}/.git/pre-commit-index.`),
+      );
+    expect(outside, change.removedPaths().join("\n")).toEqual([]);
+    expect(done.exit, done.stderr).toBe(1);
+    expect(done.stderr).toContain(
+      "pre-commit: could not prepare the staged tree (above). Repair: resolve the Git or filesystem error and retry. Done when git commit reaches the staged type check.",
+    );
   },
   processWatchdog(1),
 );

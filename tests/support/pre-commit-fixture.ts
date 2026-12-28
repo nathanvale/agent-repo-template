@@ -1,4 +1,11 @@
-import { chmodSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+} from "node:fs";
 import { delimiter, join } from "node:path";
 import { write, writeExecutable } from "./fixture-files.ts";
 import { git, gitEnv, inherited, initRepository } from "./git-fixture.ts";
@@ -126,6 +133,17 @@ const gitStub = `if [ "$1" = write-tree ] && [ -n "\${HOLD_LOCK_UNTIL:-}" ]; the
     sleep 0.05
   done
 fi
+if [ -n "\${DROP_SCRATCH_BEFORE_TYPES:-}" ]; then
+  case "$*" in
+    "diff --cached --no-renames --quiet -- *.ts *.mts *.cts *.mjs :(glob)**/tsconfig*.json")
+      for entry in "$TMPDIR"/*; do
+        [ -d "$entry" ] && "$REAL_RM" -rf -- "$entry"
+      done ;;
+  esac
+fi
+if [ -n "\${FAIL_ABSOLUTE_GIT_DIR:-}" ] && [ "$1" = rev-parse ] && [ "$2" = --absolute-git-dir ]; then
+  exit 1
+fi
 exec "$REAL_GIT" "$@"`;
 
 const rmStub = `case "\${HOLD_REMOVAL:-} $*" in
@@ -135,6 +153,27 @@ const rmStub = `case "\${HOLD_REMOVAL:-} $*" in
     echo "all hanging" >> "$STEPS"
     wait ;;
 esac
+flags=1
+for arg do
+  if [ "$flags" -eq 1 ]; then
+    case "$arg" in
+      --) flags=0; continue ;;
+      -*) continue ;;
+      *) flags=0 ;;
+    esac
+  fi
+  printf "%s\\n" "$arg" >> "$STEPS.rm"
+  case "$arg" in
+    /*) target=$arg ;;
+    *) target="$PWD/$arg" ;;
+  esac
+  case "$target" in
+    "$OUTER"/*|"$REAL_OUTER"/*) ;;
+    *)
+      echo "rm stub refused path outside fixture: $arg" >&2
+      exit 99 ;;
+  esac
+done
 exec "$REAL_RM" "$@"`;
 
 const psStub = `if [ -n "\${NO_PS:-}" ]; then
@@ -211,6 +250,8 @@ export function preCommitFixture(
     ...gitEnv,
     PATH: `${tools}${delimiter}${process.env.PATH ?? ""}`,
     TMPDIR: temporary,
+    OUTER: outer,
+    REAL_OUTER: realpathSync(outer),
     ROOT: root,
     STEP: step,
     STEPS: steps,
@@ -226,8 +267,13 @@ export function preCommitFixture(
     root,
     steps,
     temporary,
+    realTemporary: realpathSync(temporary),
     env,
     lines: () => readFileSync(steps, "utf8").trim().split("\n"),
+    removedPaths: () =>
+      existsSync(`${steps}.rm`)
+        ? readFileSync(`${steps}.rm`, "utf8").trim().split("\n").filter(Boolean)
+        : [],
     seenBy: (name: string) => readFileSync(`${steps}.${name}`, "utf8"),
     commit: (extra: Readonly<Record<string, string>> = {}) =>
       spawnBounded(["git", "commit", "--quiet", "-m", "value"], {

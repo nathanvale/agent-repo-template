@@ -121,7 +121,7 @@ start_check() {
 
 checks_failed=0
 report_check() {
-  cat -- "$scratch/$1.log" >&2
+  [ ! -f "$scratch/$1.log" ] || cat -- "$scratch/$1.log" >&2
   [ "$2" -ne 0 ] || return 0
   checks_failed=1
   [ "$2" -lt 126 ] ||
@@ -219,7 +219,9 @@ if [ -n "$(staged | tr -d '\0')" ]; then
   if ! uses_primary_index || ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
     start_check format check_staged_blobs
   else
-    unformatted_index="$(git rev-parse --absolute-git-dir)/pre-commit-index.$$"
+    git_dir=$(git rev-parse --absolute-git-dir)
+    [ -n "$git_dir" ]
+    unformatted_index="$git_dir/pre-commit-index.$$"
     cp "$(git rev-parse --git-path index)" "$unformatted_index"
     start_check format write_staged_format
   fi

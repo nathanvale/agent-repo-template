@@ -164,7 +164,7 @@ describe("the hosted check", () => {
     expect(jobOf("macos-nightly.yml", "check").if).toBeUndefined();
     expect(Object.hasOwn(faultReplay.on, "schedule")).toBe(true);
     expect(jobOf("fault-replay-nightly.yml", "earlier-result").if).toBe(
-      "github.ref == 'refs/heads/main'",
+      "github.repository != ''",
     );
     expect(Object.hasOwn(hosted.on, "schedule")).toBe(true);
     expect(jobOf("ci.yml", "check").if).toBeUndefined();

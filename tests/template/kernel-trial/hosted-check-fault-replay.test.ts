@@ -234,7 +234,7 @@ describe("the hosted check", () => {
       { contents: "read" },
       ["earlier-result", "fault-replay-shard", "fault-replay-nightly"],
       [undefined, undefined, undefined],
-      "github.ref == 'refs/heads/main'",
+      "github.repository != ''",
       10,
       {
         attempt: "${{ github.run_attempt }}",

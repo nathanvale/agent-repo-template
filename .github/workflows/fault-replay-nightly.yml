@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   earlier-result:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:

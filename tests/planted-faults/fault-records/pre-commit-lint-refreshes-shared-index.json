@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-lint-refreshes-shared-index",
+  "patch": "tests/planted-faults/patches/pre-commit-lint-refreshes-shared-index.patch",
+  "testFile": "tests/template/names-check/pre-commit-index.test.ts",
+  "title": "^\\.githooks/pre-commit keeps .*the lint check leaves Git's index file in place",
+  "source": "Review of the private index copies at 3a42588d, 29 December 2026: git diff in the lint check can also replace the shared index"
+}

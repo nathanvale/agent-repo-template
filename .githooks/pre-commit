@@ -14,7 +14,7 @@ done
 
 scratch=
 unformatted_index=
-fallow_index=
+fallow_folder=
 checks_running=
 check_pids=
 
@@ -82,7 +82,7 @@ clean_up() {
     stop_checks
   fi
   [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index"
-  [ -z "$fallow_index" ] || rm -f -- "$fallow_index" "$fallow_index.lock"
+  [ -z "$fallow_folder" ] || rm -rf -- "$fallow_folder"
   [ -z "$scratch" ] || rm -rf -- "$scratch"
 }
 trap clean_up EXIT
@@ -140,8 +140,7 @@ check_staged_types() (
   trap '[ -z "$snapshot" ] || rm -rf -- "$snapshot"' 0
   trap 'exit 1' HUP INT TERM
 
-  # git write-tree locks the index it reads, and the Fallow gate runs its own at
-  # the same moment, so this one reads a copy.
+  # git write-tree replaces the index it reads, so this one reads a copy.
   if ! {
     real_scratch=$(CDPATH= cd "$scratch" && pwd -P) &&
       [ -n "$real_scratch" ] &&
@@ -220,9 +219,19 @@ write_staged_format() {
   staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git add --
 }
 
+# git write-tree and git diff can both replace the index they read. On Linux a
+# Bun check running beside them can then fail to find it, so each gets a copy.
+copy_index() {
+  if ! cp "$(git rev-parse --git-path index)" "$1"; then
+    echo "pre-commit: could not copy the Git index (above). Repair: resolve the filesystem error, such as a full disk, then commit again." >&2
+    exit 1
+  fi
+}
+
 check_lint() {
+  copy_index "$scratch/lint-index"
   eslint_args="--config eslint.config.mjs --max-warnings 0 --no-warn-ignored --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs"
-  staged '*.ts' '*.mts' '*.cts' '*.mjs' | SCRATCH="$scratch" xargs -0 sh -c '
+  staged '*.ts' '*.mts' '*.cts' '*.mjs' | SCRATCH="$scratch" GIT_INDEX_FILE="$scratch/lint-index" xargs -0 sh -c '
     for file do
       if GIT_LITERAL_PATHSPECS=1 git diff --quiet -- "$file"; then
         printf "%s\0" "$file" >> "$SCRATCH/whole"
@@ -262,10 +271,11 @@ check_fallow() {
     '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
     '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
     'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
-    cp "$(git rev-parse --git-path index)" "$fallow_index"
+    mkdir "$fallow_folder"
+    copy_index "$fallow_folder/index"
     fallow_status=0
     sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
-      env GIT_INDEX_FILE="$fallow_index" bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || fallow_status=$?
+      env GIT_INDEX_FILE="$fallow_folder/index" bun --no-install generated-repository/scripts/check-fallow-gate.ts --staged || fallow_status=$?
     rm -f -- "$scratch/fallow-gate.pid"
     if [ "$fallow_status" -ne 0 ]; then
       echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
@@ -276,8 +286,9 @@ check_fallow() {
 
 git_dir=$(git rev-parse --absolute-git-dir)
 [ -n "$git_dir" ]
-# git write-tree replaces the index it reads, so the Fallow gate gets a copy.
-fallow_index="$git_dir/pre-commit-index.$$.fallow"
+# The gate takes only an index inside the Git folder. In a folder of its own, a
+# git write-tree that outlives a stopped hook cannot put the copy back.
+fallow_folder="$git_dir/pre-commit-index.$$.fallow"
 
 # Formatting writes the index and the working tree, so it ends before any other
 # check starts.
@@ -306,8 +317,8 @@ read_unformatted() {
   "$@"
 }
 
-# These run side by side. No check may refresh the index, because that replaces
-# the file, and on Linux a Bun check can then fail to find it.
+# These run side by side, and none may replace the shared index. This stops git
+# status from doing so; git diff ignores it, so the lint check reads a copy.
 export GIT_OPTIONAL_LOCKS=0
 start_check names read_unformatted check_names
 names_check=$!

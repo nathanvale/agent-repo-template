@@ -84,6 +84,7 @@ if [ -n "$lock" ]; then
   rm "$lock"
 fi
 [ "$name" != format ] || printf "%s" "$FORMATTED" > ${sourcePath}
+[ "$name" != format ] || [ -z "\${TOUCH_AFTER_FORMAT:-}" ] || touch -t 202006010000 "$TOUCH_AFTER_FORMAT"
 hangs=
 case "$name \${HANG:-}" in
   "format format") hangs=1 ;;
@@ -170,7 +171,16 @@ const bunStub = `case "$*" in
   *) exec "$REAL_BUN" "$@" ;;
 esac`;
 
-const gitStub = `if [ "$1" = write-tree ] && [ -n "\${HOLD_LOCK_UNTIL:-}" ]; then
+const gitStub = `case "$1 \${SLOW_GATE_TREE:-} \${GIT_INDEX_FILE:-}" in
+  "write-tree 1 "*pre-commit-index*)
+    echo "all hanging" >> "$STEPS"
+    sleep 1
+    status=0
+    "$REAL_GIT" "$@" || status=$?
+    echo "gate tree ended" >> "$STEPS"
+    exit "$status" ;;
+esac
+if [ "$1" = write-tree ] && [ -n "\${HOLD_LOCK_UNTIL:-}" ]; then
   tries=0
   until grep -qx locked "$STEPS" || [ "$tries" -gt 200 ]; do
     tries=$((tries + 1))

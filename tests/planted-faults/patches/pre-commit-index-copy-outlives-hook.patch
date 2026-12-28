@@ -1,0 +1,12 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -82,7 +82,7 @@
+     stop_checks
+   fi
+   [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index"
+-  [ -z "$fallow_folder" ] || rm -rf -- "$fallow_folder"
++  [ -z "$fallow_folder" ] || rm -f -- "$fallow_folder/index"
+   [ -z "$scratch" ] || rm -rf -- "$scratch"
+ }
+ trap clean_up EXIT

@@ -1,26 +1,26 @@
 diff --git a/.githooks/pre-commit b/.githooks/pre-commit
 --- a/.githooks/pre-commit
 +++ b/.githooks/pre-commit
-@@ -274,8 +274,7 @@
+@@ -284,8 +284,7 @@
    fi
  }
  
 -git_dir=$(git rev-parse --absolute-git-dir)
 -[ -n "$git_dir" ]
 +git_dir=$(git rev-parse --absolute-git-dir || true)
- # git write-tree replaces the index it reads, so the Fallow gate gets a copy.
- fallow_index="$git_dir/pre-commit-index.$$.fallow"
- 
+ # The gate takes only an index inside the Git folder. In a folder of its own, a
+ # git write-tree that outlives a stopped hook cannot put the copy back.
+ fallow_folder="$git_dir/pre-commit-index.$$.fallow"
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -236,8 +236,7 @@
+@@ -247,8 +247,7 @@
    fi
  }
  
 -git_dir=$(git rev-parse --absolute-git-dir)
 -[ -n "$git_dir" ]
 +git_dir=$(git rev-parse --absolute-git-dir || true)
- # git write-tree replaces the index it reads, so the Fallow gate gets a copy.
- fallow_index="$git_dir/pre-commit-index.$$.fallow"
- 
+ # The gate takes only an index inside the Git folder. In a folder of its own, a
+ # git write-tree that outlives a stopped hook cannot put the copy back.
+ fallow_folder="$git_dir/pre-commit-index.$$.fallow"

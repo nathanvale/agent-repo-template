@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-missing-log-passes",
+  "patch": "tests/planted-faults/patches/pre-commit-missing-log-passes.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "a hook temp folder removed while the checks run",
+  "source": "fix(pre-commit): refuse the commit when a check's log is gone"
+}

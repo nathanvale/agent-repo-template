@@ -107,7 +107,8 @@ clean_up() {
   [ -z "$scratch" ] || rm -rf -- "$scratch"
 }
 trap clean_up EXIT
-scratch=$(mktemp -d)
+# macOS mktemp -d ignores TMPDIR unless it is given the whole path.
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/pre-commit.XXXXXX")
 
 # start_check <name> <command...>: the caller reads $! and settles it once. The
 # trap makes a stopped check wait for its running tool before it exits.
@@ -124,7 +125,11 @@ start_check() {
 
 checks_failed=0
 report_check() {
-  [ ! -f "$scratch/$1.log" ] || cat -- "$scratch/$1.log" >&2
+  if ! cat -- "$scratch/$1.log" >&2; then
+    checks_failed=1
+    echo "pre-commit: the $1 check has no log, because the hook's temp folder went away while it ran. Repair: find what removes folders under ${TMPDIR:-/tmp}, then commit again." >&2
+    return 0
+  fi
   [ "$2" -ne 0 ] || return 0
   checks_failed=1
   [ "$2" -lt 126 ] ||

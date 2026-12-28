@@ -104,6 +104,13 @@ if [ "\${HANG:-}" = lint ] && [ "$name" != lint ]; then
     echo "settled $name $PPID" >> "$STEPS"
   fi
 fi
+if [ -n "\${DROP_SCRATCH_DURING_LINT:-}" ] && [ "$name" = lint ]; then
+  await_line "end fallow"
+  await_line "reported format"
+  for entry in "$TMPDIR"/*; do
+    [ -d "$entry" ] && "$REAL_RM" -rf -- "$entry"
+  done
+fi
 if [ -n "$hangs" ]; then
   if [ "\${HANG:-}" = lint ]; then
     for done_name in names file-size fallow; do
@@ -119,6 +126,12 @@ if [ -n "$hangs" ]; then
         fi
         sleep 0.05
       done
+    done
+    await_line "reported format"
+    tries=0
+    while ls "$TMPDIR"/*/fallow-gate.pid >/dev/null 2>&1 && [ "$tries" -le 200 ]; do
+      tries=$((tries + 1))
+      sleep 0.05
     done
     echo "running lint $PPID" >> "$STEPS"
   fi
@@ -243,6 +256,14 @@ if [ -n "\${RECORD_STOP_LIST:-}" ]; then
 fi
 printf "%s\\n" "$output"`;
 
+const catStub = `status=0
+"$REAL_CAT" "$@" || status=$?
+case "\${HANG:-}\${DROP_SCRATCH_DURING_LINT:-} $*" in
+  " "*) ;;
+  *format.log) echo "reported format" >> "$STEPS" ;;
+esac
+exit "$status"`;
+
 export function preCommitFixture(
   folder: (prefix: string) => string,
   hook: Hook,
@@ -261,6 +282,7 @@ export function preCommitFixture(
   writeExecutable(tools, "ps", psStub);
   writeExecutable(tools, "rm", rmStub);
   writeExecutable(tools, "sort", sortStub);
+  writeExecutable(tools, "cat", catStub);
   mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
   for (const [tool, name] of [
     ["biome", "format"],
@@ -304,6 +326,7 @@ export function preCommitFixture(
     REAL_GIT: Bun.which("git") ?? "git",
     REAL_PS: Bun.which("ps") ?? "ps",
     REAL_RM: Bun.which("rm") ?? "rm",
+    REAL_CAT: Bun.which("cat") ?? "cat",
     REAL_SORT: Bun.which("sort") ?? "sort",
     GATE: join(repository, "generated-repository/scripts/check-fallow-gate.ts"),
   };

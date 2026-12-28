@@ -319,6 +319,20 @@ describe.each(hooks)("$hook runs its checks side by side", (hook) => {
   );
 
   test(
+    "a hook temp folder removed while the checks run refuses the commit, even when every check passes",
+    async () => {
+      const change = preCommitFixture(folder, hook);
+      const done = await change.commit({ DROP_SCRATCH_DURING_LINT: "1" });
+      expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(1);
+      expect(done.stderr).toContain(
+        "pre-commit: the lint check has no log, because the hook's temp folder went away while it ran. Repair: ",
+      );
+      expect(change.commits()).toBe("1");
+    },
+    processWatchdog(1),
+  );
+
+  test(
     "a stopped hook never signals a bystander process with parent 1 in another process group listed in tool.pids",
     async () => {
       const pidFile = join(folder("bystander-"), "pid");

@@ -17,6 +17,7 @@ type WorkflowDoc = {
     {
       readonly "timeout-minutes"?: unknown;
       readonly env?: Record<string, unknown>;
+      readonly strategy?: { readonly matrix?: { readonly shard?: unknown } };
       readonly steps?: readonly {
         readonly id?: string;
         readonly name?: string;
@@ -72,32 +73,55 @@ describe("Latest Bun check workflow (#337)", () => {
 
   test("forbids MISE_BUN_VERSION and tracked-file writes across all steps", () => {
     expect(parsed.env?.MISE_BUN_VERSION).toBeUndefined();
-    const jobs = Object.entries(parsed.jobs ?? {});
-    expect(jobs.length).toBe(1);
-    const [, job] = jobs[0] ?? ["", {}];
-    expect(typeof job["timeout-minutes"]).toBe("number");
-    expect(job.env?.MISE_BUN_VERSION).toBeUndefined();
-
-    for (const step of job.steps ?? []) assertCleanStep(step);
+    const jobs = parsed.jobs ?? {};
+    expect(Object.keys(jobs)).toEqual(["latest-bun", "latest-bun-test"]);
+    for (const job of Object.values(jobs)) {
+      expect(typeof job["timeout-minutes"]).toBe("number");
+      expect(job.env?.MISE_BUN_VERSION).toBeUndefined();
+      for (const step of job.steps ?? []) assertCleanStep(step);
+    }
   });
 
-  test("runs one mise exec bun@latest check step with D17 repair", () => {
-    const [, job] = Object.entries(parsed.jobs ?? {})[0] ?? ["", {}];
-    const latestSteps = (job.steps ?? []).filter((step) =>
-      (step.run ?? "").includes(
-        "mise exec bun@latest -- bun --no-env-file run check",
-      ),
+  test.each([
+    ["latest-bun", "latest-check", "run check:static"],
+    ["latest-bun-test", "latest-test", "x turbo run build test --force"],
+  ])(
+    "job %s runs one mise exec bun@latest step, %s, with a D17 repair",
+    (jobName, stepId, runs) => {
+      const latestSteps = (parsed.jobs?.[jobName]?.steps ?? []).filter((step) =>
+        (step.run ?? "").includes("mise exec bun@latest"),
+      );
+      expect(latestSteps.map(({ id }) => id)).toEqual([stepId]);
+      const latestRun = latestSteps[0]?.run ?? "";
+      expect(latestRun).toContain(
+        `if ! mise exec bun@latest -- bun --no-env-file ${runs}`,
+      );
+      expect(latestRun).toContain("bun --no-env-file --version");
+      expect(latestRun).toContain("D17:");
+      expect(latestRun).toContain(`at step ${stepId}. Repair:`);
+      expect(latestRun).toContain("exit 1");
+    },
+  );
+
+  test("the tests run every shard of the whole suite with the kernel repository beside the template", () => {
+    const job = parsed.jobs?.["latest-bun-test"];
+    const shards = job?.strategy?.matrix?.shard;
+    if (!Array.isArray(shards)) throw new Error("the job has no shard list");
+    expect(shards.length).toBeGreaterThan(1);
+    expect(shards).toEqual(shards.map((_, index) => index + 1));
+    const steps = job?.steps ?? [];
+    const placed = steps.findIndex(
+      ({ uses }) => uses === "./.github/actions/kernel-sibling",
     );
-    expect(latestSteps.length).toBe(1);
-    const latestRun = latestSteps[0]?.run ?? "";
-    expect(latestRun).toContain("bun --no-env-file --version");
-    expect(latestRun).toContain("D17:");
-    expect(latestRun).toContain("latest-check");
-    expect(latestRun).toContain("Repair:");
+    const tests = steps.findIndex(({ id }) => id === "latest-test");
+    expect(placed).toBeGreaterThan(-1);
+    expect(tests).toBeGreaterThan(placed);
+    expect(steps[tests]?.run).toContain(
+      `-- --shard=\${{ matrix.shard }}/${shards.length} `,
+    );
   });
 
   test("is not a required status check in repository-settings.json", () => {
-    const [jobName] = Object.entries(parsed.jobs ?? {})[0] ?? [""];
     const repoSettings = JSON.parse(
       readFileSync(join(ROOT, "repository-settings.json"), "utf8"),
     ) as {
@@ -118,7 +142,10 @@ describe("Latest Bun check workflow (#337)", () => {
         ),
       ),
     );
-    expect(requiredContexts).not.toContain(jobName);
+    for (const jobName of Object.keys(parsed.jobs ?? {}))
+      expect(
+        requiredContexts.filter((context) => context?.startsWith(jobName)),
+      ).toEqual([]);
     expect(requiredContexts).not.toContain("Latest Bun check");
   });
 });

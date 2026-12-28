@@ -1,10 +1,18 @@
 import { expect, test } from "bun:test";
-import { chmodSync, existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+} from "node:fs";
+import { userInfo } from "node:os";
+import { dirname, join } from "node:path";
 import { trialStep } from "../../../src/kernel-trial/kernel-trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
   insideFolder,
+  isMacosFolder,
   leftoverFolders,
   stopProcess,
   testRunFolderVariable,
@@ -287,38 +295,30 @@ test(
 );
 
 test(
-  "a strict test run on macOS ignores the folders macOS services make in a system temp folder, and still names a file, a lookalike and a folder in STATE_TEST_DIR",
+  "a strict test run still names a folder a test makes under a macOS service's name",
   async () => {
     const temp = folder("test-run-temp-");
-    const stateDir = folder("test-run-state-");
-    const own = [
-      join(temp, "com.apple.WebKit.Networking+com.apple.textkit"),
-      join(temp, "betaenrollmentagent"),
-    ];
-    const lookalikes = [
-      join(temp, "com.apples.tipsd"),
-      join(stateDir, "com.apple.tipsd"),
-    ];
-    const file = join(temp, "com.apple.tipsd");
+    const made = join(temp, "com.apple.tipsd");
     const root = specimen({
-      "tests/macos.test.ts": `import { test } from "bun:test";\nimport { mkdirSync, writeFileSync } from "node:fs";\ntest("makes five", () => { for (const path of ${JSON.stringify([...own, ...lookalikes])}) mkdirSync(path); writeFileSync(${JSON.stringify(file)}, ""); });\n`,
+      "tests/macos.test.ts": `import { test } from "bun:test";\nimport { mkdirSync } from "node:fs";\ntest("makes one", () => { mkdirSync(${JSON.stringify(made)}); });\n`,
     });
     const run = await spawnBounded([process.execPath, "scripts/test-run.ts"], {
       cwd: root,
-      env: outsideTestRun(temp, { STATE_TEST_DIR: stateDir, CI: "true" }),
+      env: outsideTestRun(temp, { CI: "true" }),
     });
     expect(run.exit, run.stderr).toBe(1);
-    const named = [...own, ...lookalikes, file].filter((path) =>
-      run.stderr.includes(`\n  ${path}\n`),
-    );
-    expect(named).toEqual([
-      ...(process.platform === "darwin" ? [] : own),
-      ...lookalikes,
-      file,
-    ]);
+    expect(run.stderr).toContain(`\n  ${made}\n`);
   },
   processWatchdog(1),
 );
+
+test("only a folder that macOS itself keeps from being removed counts as made by macOS", () => {
+  const made = join(folder("test-run-macos-"), "com.apple.tipsd");
+  mkdirSync(made);
+  expect(
+    [dirname(userInfo().homedir), process.execPath, made].map(isMacosFolder),
+  ).toEqual([process.platform === "darwin", false, false]);
+});
 
 test(
   "changing STATE_TEST_DIR mid-run does not let testFolder escape the test run folder",

@@ -81,18 +81,19 @@ function namesIn(folder: string): Set<string> {
     throw error;
   }
 }
+const strictText = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const realFolder = (path: string) => realpathSync.native(path);
+const runBare = (command: string[]) =>
+  Bun.spawnSync(command, {
+    env: {},
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: bareTempMilliseconds,
+    killSignal: "SIGKILL",
+  });
+const tmpdirScript = "process.stdout.write(require('node:os').tmpdir())";
 function bareTemp(bun: string = process.execPath): string {
-  const child = Bun.spawnSync(
-    [bun, "-e", "process.stdout.write(require('node:os').tmpdir())"],
-    {
-      env: {},
-      stdout: "pipe",
-      stderr: "pipe",
-      timeout: bareTempMilliseconds,
-      killSignal: "SIGKILL",
-    },
-  );
+  const child = runBare([bun, "-e", tmpdirScript]);
   if (child.exitedDueToTimeout || child.exitCode !== 0) {
     const why = child.exitedDueToTimeout
       ? `timed out after ${bareTempMilliseconds} ms`
@@ -141,10 +142,7 @@ function readProcessMark(folder: string): number | undefined {
     if (!stat.isFile() || stat.nlink !== 1) return undefined;
     const buffer = new Uint8Array(64);
     const bytes = readSync(fd, buffer, 0, 64, 0);
-    const text = new TextDecoder("utf-8", {
-      fatal: true,
-      ignoreBOM: true,
-    }).decode(buffer.subarray(0, bytes));
+    const text = strictText.decode(buffer.subarray(0, bytes));
     const pid = Number(liveMarkPattern.exec(text)?.[1]);
     if (!Number.isSafeInteger(pid)) return undefined;
     return pid;
@@ -197,19 +195,21 @@ function isLiveRunFolder(path: string): boolean {
 
 const bunNodeFolder = `bun-node-${process.getuid?.()}-${Bun.revision.slice(0, 9)}`;
 
-// Platform: on a fresh Mac, macOS services make a folder each in the user's
-// temp folder, named for the service, while tests run.
-const macosFolder = /^(?:com\.apple\.[\w.+-]+|betaenrollmentagent)$/;
+// Platform: macOS services make folders in the user's temp folder during a test
+// run. They carry SF_NOUNLINK (0x100000), a flag that only the system can set.
+export function isMacosFolder(path: string): boolean {
+  if (process.platform !== "darwin") return false;
+  const { stdout } = runBare(["stat", "-f", "%f %HT", path]);
+  const [flags, kind] = strictText.decode(stdout).trimEnd().split(" ");
+  return kind === "Directory" && (Number(flags) & 0x10_0000) !== 0;
+}
 
-function isOthersFolder(
+function isBunOwnFolder(
   folder: string,
   name: string,
   stateFolder: string | undefined,
 ): boolean {
-  const known =
-    name === bunNodeFolder ||
-    (process.platform === "darwin" && macosFolder.test(name));
-  if (!known || folder === stateFolder) return false;
+  if (name !== bunNodeFolder || folder === stateFolder) return false;
   try {
     return lstatSync(join(folder, name)).isDirectory();
   } catch {
@@ -237,14 +237,15 @@ function leftoversOf(
     [...namesIn(folder)]
       .filter(
         (name) =>
-          !isOthersFolder(folder, name, stateFolder) &&
+          !isBunOwnFolder(folder, name, stateFolder) &&
           !before.get(folder)?.has(name),
       )
       .map((name) => join(folder, name))
       .filter(
         (path) =>
           path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
-      ),
+      )
+      .filter((path) => !isMacosFolder(path)),
   );
 }
 

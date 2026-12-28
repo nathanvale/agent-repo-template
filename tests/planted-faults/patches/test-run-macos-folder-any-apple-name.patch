@@ -1,12 +1,12 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -208,7 +208,7 @@
- ): boolean {
-   const known =
-     name === bunNodeFolder ||
--    (process.platform === "darwin" && macosFolder.test(name));
-+    name.startsWith("com.apple");
-   if (!known || folder === stateFolder) return false;
-   try {
-     return lstatSync(join(folder, name)).isDirectory();
+@@ -245,7 +245,7 @@
+         (path) =>
+           path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
+       )
+-      .filter((path) => !isMacosFolder(path)),
++      .filter((path) => !path.includes("com.apple.")),
+   );
+ }
+ 

@@ -5,7 +5,7 @@ diff --git a/scripts/test-run.ts b/scripts/test-run.ts
      [...namesIn(folder)]
        .filter(
          (name) =>
--          !isOthersFolder(folder, name, stateFolder) &&
+-          !isBunOwnFolder(folder, name, stateFolder) &&
 +          true &&
            !before.get(folder)?.has(name),
        )

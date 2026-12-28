@@ -1,28 +1,26 @@
 diff --git a/.githooks/pre-commit b/.githooks/pre-commit
 --- a/.githooks/pre-commit
 +++ b/.githooks/pre-commit
-@@ -278,9 +278,7 @@
-   if ! uses_primary_index || ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
-     start_check format check_staged_blobs
-   else
--    git_dir=$(git rev-parse --absolute-git-dir)
--    [ -n "$git_dir" ]
--    unformatted_index="$git_dir/pre-commit-index.$$"
-+    unformatted_index="$(git rev-parse --absolute-git-dir)/pre-commit-index.$$"
-     cp "$(git rev-parse --git-path index)" "$unformatted_index"
-     start_check format write_staged_format
+@@ -274,8 +274,7 @@
    fi
+ }
+ 
+-git_dir=$(git rev-parse --absolute-git-dir)
+-[ -n "$git_dir" ]
++git_dir=$(git rev-parse --absolute-git-dir || true)
+ # git write-tree replaces the index it reads, so the Fallow gate gets a copy.
+ fallow_index="$git_dir/pre-commit-index.$$.fallow"
+ 
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -236,9 +236,7 @@
-   if ! uses_primary_index || ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
-     start_check format check_staged_blobs
-   else
--    git_dir=$(git rev-parse --absolute-git-dir)
--    [ -n "$git_dir" ]
--    unformatted_index="$git_dir/pre-commit-index.$$"
-+    unformatted_index="$(git rev-parse --absolute-git-dir)/pre-commit-index.$$"
-     cp "$(git rev-parse --git-path index)" "$unformatted_index"
-     start_check format write_staged_format
+@@ -236,8 +236,7 @@
    fi
+ }
+ 
+-git_dir=$(git rev-parse --absolute-git-dir)
+-[ -n "$git_dir" ]
++git_dir=$(git rev-parse --absolute-git-dir || true)
+ # git write-tree replaces the index it reads, so the Fallow gate gets a copy.
+ fallow_index="$git_dir/pre-commit-index.$$.fallow"
+ 

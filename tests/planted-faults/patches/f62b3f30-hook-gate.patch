@@ -1,12 +1,12 @@
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -220,7 +220,7 @@ check_fallow() {
-     'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
+@@ -227,7 +227,7 @@
+     cp "$(git rev-parse --git-path index)" "$fallow_index"
      fallow_status=0
      sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
--      bun --no-install scripts/check-fallow-gate.ts --staged || fallow_status=$?
-+      bun --no-install scripts/check-fallow-gate.ts || fallow_status=$?
+-      env GIT_INDEX_FILE="$fallow_index" bun --no-install scripts/check-fallow-gate.ts --staged || fallow_status=$?
++      env GIT_INDEX_FILE="$fallow_index" bun --no-install scripts/check-fallow-gate.ts || fallow_status=$?
      rm -f -- "$scratch/fallow-gate.pid"
      if [ "$fallow_status" -ne 0 ]; then
        echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2

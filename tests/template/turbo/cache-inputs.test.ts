@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { processWatchdog } from "../../support/process.ts";
@@ -12,6 +12,8 @@ import {
   templateCopy,
   type TaskRows,
 } from "../../support/turbo-fixture.ts";
+
+setDefaultTimeout(processWatchdog(4));
 
 type InputChange =
   | { readonly file: string }

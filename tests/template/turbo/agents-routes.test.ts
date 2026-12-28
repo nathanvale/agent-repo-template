@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -18,7 +18,10 @@ import {
   replaceMarkedBlock,
 } from "../../../scripts/marked-block.ts";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
+import { processWatchdog } from "../../support/process.ts";
 import { templateCopy, turbo } from "../../support/turbo-fixture.ts";
+
+setDefaultTimeout(processWatchdog(4));
 
 const turborepoBlockName = "turborepo-agent-rules";
 

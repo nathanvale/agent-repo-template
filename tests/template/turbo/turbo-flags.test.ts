@@ -1,4 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from "bun:test";
 import {
   appendFileSync,
   existsSync,
@@ -24,6 +31,8 @@ import {
   templateCopy,
   turbo,
 } from "../../support/turbo-fixture.ts";
+
+setDefaultTimeout(processWatchdog(4));
 
 const hashLine =
   /^(\w+): cache (?:miss|hit), (?:executing|replaying logs \(no errors\)) ([0-9a-f]{16})(?: \(only logging errors\))?$/gm;

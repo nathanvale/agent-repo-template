@@ -1,8 +1,16 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from "bun:test";
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../../support/bootstrap-cli-fixture.ts";
 import { git } from "../../support/git-fixture.ts";
+import { processWatchdog } from "../../support/process.ts";
 import {
   addScript,
   commitEverything,
@@ -12,6 +20,8 @@ import {
   templateCopy,
   type RepositoryCopy,
 } from "../../support/turbo-fixture.ts";
+
+setDefaultTimeout(processWatchdog(4));
 
 const zeroSetting = /^0+(?:\.0+)?\s*[a-z]*$/i;
 const build = ["build"];

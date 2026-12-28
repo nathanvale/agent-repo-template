@@ -55,10 +55,11 @@ record_tool='echo "$$" >> "$0" && exec "$@"'
 check_processes() {
   gate=$(cat -- "$scratch/fallow-gate.pid" 2>/dev/null || true)
   tools=$(cat -- "$scratch/tool.pids" 2>/dev/null | tr '\n' ' ')
-  ps -A -o pid= -o ppid= 2>/dev/null |
+  ps -A -o pid= -o ppid= -o pgid= 2>/dev/null |
     awk -v hook="$$" -v checks="$check_pids ${!:-}" -v gate="$gate" -v tools="$tools" -v held="$*" '
-    { parent[$1] = $2 }
+    { parent[$1] = $2; group[$1] = $3 }
     END {
+      hook_group = group[hook]
       count = split(held, paused)
       for (i = 1; i <= count; i++)
         if (NR == 0 || (paused[i] in parent)) below[paused[i]] = 1
@@ -67,7 +68,9 @@ check_processes() {
       for (i = 1; i <= count; i++)
         if (NR == 0 || parent[check[i]] == hook) below[check[i]] = 1
       count = split(tools, tool)
-      for (i = 1; i <= count; i++) if (parent[tool[i]] == 1) below[tool[i]] = 1
+      for (i = 1; i <= count; i++)
+        if (hook_group != "" && parent[tool[i]] == 1 && group[tool[i]] == hook_group)
+          below[tool[i]] = 1
       do {
         grew = 0
         for (pid in parent)
@@ -128,9 +131,19 @@ report_check() {
     echo "pre-commit: the $1 check exited $2 before it finished. Repair: resolve what stopped it (above), then commit again." >&2
 }
 
+forget_check() {
+  kept=
+  for pid in $check_pids; do
+    [ "$pid" = "$1" ] || kept="$kept $pid"
+  done
+  check_pids=$kept
+  [ -n "$check_pids" ] || checks_running=
+}
+
 settle_check() {
   check_status=0
   wait "$2" || check_status=$?
+  forget_check "$2"
   report_check "$1" "$check_status"
 }
 
@@ -204,11 +217,14 @@ check_fallow() {
     '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
     '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
     'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
+    fallow_status=0
     sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
-      bun --no-install scripts/check-fallow-gate.ts --staged || {
+      bun --no-install scripts/check-fallow-gate.ts --staged || fallow_status=$?
+    rm -f -- "$scratch/fallow-gate.pid"
+    if [ "$fallow_status" -ne 0 ]; then
       echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
       exit 1
-    }
+    fi
   fi
 }
 
@@ -225,7 +241,9 @@ if [ -n "$(staged | tr -d '\0')" ]; then
     cp "$(git rev-parse --git-path index)" "$unformatted_index"
     start_check format write_staged_format
   fi
-  wait "$!" || format_status=$?
+  format_pid=$!
+  wait "$format_pid" || format_status=$?
+  forget_check "$format_pid"
 else
   : > "$scratch/format.log"
 fi

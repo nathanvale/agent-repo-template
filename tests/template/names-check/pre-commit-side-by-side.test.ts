@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, readdirSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { startChild } from "../../../scripts/process-runner.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
 import { git, worktrees } from "../../support/git-fixture.ts";
 import {
@@ -313,6 +314,96 @@ describe.each(hooks)("$hook runs its checks side by side", (hook) => {
             !path.startsWith(`${change.realTemporary}/`),
         );
       expect(outside, change.removedPaths().join("\n")).toEqual([]);
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "a stopped hook never signals a bystander process with parent 1 in another process group listed in tool.pids",
+    async () => {
+      const pidFile = join(folder("bystander-"), "pid");
+      const launcher = startChild(
+        [
+          "sh",
+          "-c",
+          'sleep 300 </dev/null >/dev/null 2>&1 & printf "%s" "$!" > "$1.tmp" && mv "$1.tmp" "$1"',
+          "sh",
+          pidFile,
+        ],
+        { ownGroup: true },
+      );
+      await launcher.finished;
+      const bystanderPid = Number(readFileSync(pidFile, "utf8").trim());
+      expect(Number.isInteger(bystanderPid)).toBe(true);
+      expect(bystanderPid).toBeGreaterThan(1);
+      try {
+        const info = Bun.spawnSync(
+          ["ps", "-o", "ppid=", "-o", "pgid=", "-p", String(bystanderPid)],
+          { stdout: "pipe", stderr: "ignore" },
+        );
+        const [ppid, pgid] = info.stdout
+          .toString()
+          .trim()
+          .split(/\s+/)
+          .map(Number);
+        expect(ppid).toBe(1);
+        expect(pgid).toBe(launcher.pid);
+        const change = preCommitFixture(folder, hook);
+        const done = await change.signalled(
+          { PLANT_TOOL_PID: String(bystanderPid) },
+          "SIGTERM",
+        );
+        expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(
+          143,
+        );
+        expectNothingLeft(change, 2 * hook.sideBySide.length);
+        expect(processAlive(bystanderPid)).toBe(true);
+      } finally {
+        if (processAlive(bystanderPid)) process.kill(bystanderPid, "SIGKILL");
+      }
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "without ps, a stopped hook omits settled checks and an ended Fallow gate from its stop list",
+    async () => {
+      const change = preCommitFixture(folder, hook);
+      const done = await spawnBounded([".githooks/pre-commit"], {
+        cwd: change.root,
+        env: {
+          ...change.env,
+          HANG: "lint",
+          NO_PS: "1",
+          RECORD_STOP_LIST: "1",
+        },
+        signalAt: {
+          ledger: change.steps,
+          line: "hanging lint",
+          signal: "SIGTERM",
+        },
+      });
+      expect(done.exit, `${done.stderr}${change.lines().join("\n")}`).toBe(143);
+      const settled = new Map(
+        change
+          .lines()
+          .filter((line) => line.startsWith("settled "))
+          .map((line) => {
+            const [, name, pid] = line.split(" ");
+            return [name ?? "", Number(pid)] as const;
+          }),
+      );
+      const stopped = change.stoppedPids();
+      expect(stopped.length).toBeGreaterThan(0);
+      for (const name of ["format", "names", "file-size", "fallow"] as const) {
+        const pid = settled.get(name);
+        expect(pid, `missing settled pid for ${name}`).toBeGreaterThan(1);
+        expect(
+          stopped,
+          `${name} pid ${String(pid)} was in stop list: ${stopped.join(" ")}`,
+        ).not.toContain(pid);
+      }
+      expectNothingLeft(change, 1);
     },
     processWatchdog(1),
   );

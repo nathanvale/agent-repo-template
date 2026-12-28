@@ -87,10 +87,37 @@ fi
 hangs=
 case "$name \${HANG:-}" in
   "format format") hangs=1 ;;
+  "lint lint") hangs=1 ;;
   *" format" | "format "*) ;;
+  *" lint") ;;
   *" checks") hangs=1 ;;
 esac
+if [ -n "\${PLANT_TOOL_PID:-}" ] && [ "$name" = names ]; then
+  for entry in "$TMPDIR"/*; do
+    [ -d "$entry" ] && printf "%s\\n" "$PLANT_TOOL_PID" >> "$entry/tool.pids"
+  done
+fi
+if [ "\${HANG:-}" = lint ] && [ "$name" != lint ]; then
+  if [ "$name" = fallow ]; then
+    echo "settled fallow $$" >> "$STEPS"
+  else
+    echo "settled $name $PPID" >> "$STEPS"
+  fi
+fi
 if [ -n "$hangs" ]; then
+  if [ "\${HANG:-}" = lint ]; then
+    for done_name in names file-size fallow; do
+      await_line "end $done_name"
+    done
+    for pid in $(awk '/^settled (names|file-size|fallow) / { print $3 }' "$STEPS"); do
+      tries=0
+      while kill -0 "$pid" 2>/dev/null && [ "$tries" -lt 200 ]; do
+        tries=$((tries + 1))
+        sleep 0.05
+      done
+    done
+    echo "running lint $PPID" >> "$STEPS"
+  fi
   echo "pid $$" >> "$STEPS"
   if [ -z "\${NO_PS:-}" ]; then
     sleep 300 &
@@ -121,7 +148,7 @@ const bunStub = `case "$*" in
   *check-names*|*check:names*) exec "$STEP" names ;;
   *check-file-size*|*check:file-size*) exec "$STEP" file-size ;;
   *check-fallow-gate*)
-    [ -n "\${HANG:-}" ] || exec "$STEP" fallow
+    [ -n "\${HANG:-}" ] && [ "\${HANG:-}" != lint ] || exec "$STEP" fallow
     exec "$REAL_BUN" --no-install "$GATE" --staged ;;
   *) exec "$REAL_BUN" "$@" ;;
 esac`;
@@ -201,6 +228,12 @@ if [ -n "\${END_PARENT_AFTER_LISTING:-}" ] && ! grep -qx "parent ended" "$STEPS"
 fi
 printf "%s\\n" "$listing"`;
 
+const sortStub = `output=$("$REAL_SORT" "$@")
+if [ -n "\${RECORD_STOP_LIST:-}" ]; then
+  printf "%s\\n" "$output" >> "$STEPS.stopped"
+fi
+printf "%s\\n" "$output"`;
+
 export function preCommitFixture(
   folder: (prefix: string) => string,
   hook: Hook,
@@ -218,6 +251,7 @@ export function preCommitFixture(
   writeExecutable(tools, "git", gitStub);
   writeExecutable(tools, "ps", psStub);
   writeExecutable(tools, "rm", rmStub);
+  writeExecutable(tools, "sort", sortStub);
   mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
   for (const [tool, name] of [
     ["biome", "format"],
@@ -261,6 +295,7 @@ export function preCommitFixture(
     REAL_GIT: Bun.which("git") ?? "git",
     REAL_PS: Bun.which("ps") ?? "ps",
     REAL_RM: Bun.which("rm") ?? "rm",
+    REAL_SORT: Bun.which("sort") ?? "sort",
     GATE: join(repository, "generated-repository/scripts/check-fallow-gate.ts"),
   };
   return {
@@ -273,6 +308,14 @@ export function preCommitFixture(
     removedPaths: () =>
       existsSync(`${steps}.rm`)
         ? readFileSync(`${steps}.rm`, "utf8").trim().split("\n").filter(Boolean)
+        : [],
+    stoppedPids: () =>
+      existsSync(`${steps}.stopped`)
+        ? readFileSync(`${steps}.stopped`, "utf8")
+            .trim()
+            .split("\n")
+            .filter(Boolean)
+            .map(Number)
         : [],
     seenBy: (name: string) => readFileSync(`${steps}.${name}`, "utf8"),
     commit: (extra: Readonly<Record<string, string>> = {}) =>

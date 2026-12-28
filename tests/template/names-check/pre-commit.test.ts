@@ -242,6 +242,7 @@ async function treeForCommitIndex(
       "check-fallow-gate.ts",
       "fallow-audit-report.ts",
       "fallow-entry-moves.ts",
+      "fallow-installed-packages.ts",
       "fallow-process.ts",
       "fallow-upgrade-allowance.ts",
       "root-file.ts",

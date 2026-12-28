@@ -1,13 +1,12 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
-index 44389751..6144f243 100644
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -244,7 +244,7 @@ function addInstalledPackages(root: string, tree: string, env: Env): void {
+@@ -242,7 +242,7 @@
    ]);
    for (const folder of manifests.map((path) => dirname(path))) {
-     const installed = join(root, folder, "node_modules");
--    if (!existsSync(installed)) continue;
-+    if (existsSync(installed)) continue;
-     cpSync(installed, join(tree, folder, "node_modules"), {
-       recursive: true,
-       verbatimSymlinks: true,
+     const installed = join(folder, "node_modules");
+-    if (existsSync(join(root, installed)))
++    if (existsSync(join(root, installed, "none")))
+       linkInstalledPackages(root, tree, installed);
+   }
+ }

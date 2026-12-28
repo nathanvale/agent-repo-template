@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-store-link-staged",
+  "patch": "tests/planted-faults/patches/fallow-gate-store-link-staged.patch",
+  "testFile": "tests/template/fallow/fallow-installed-packages.test.ts",
+  "title": "links into a package store or out of the repository keep their real target",
+  "source": "R029 fix(fallow-gate): read each workspace package's node_modules"
+}

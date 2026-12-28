@@ -1,5 +1,4 @@
 import {
-  cpSync,
   existsSync,
   lstatSync,
   mkdtempSync,
@@ -9,7 +8,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { resolveBranchBase } from "./branch-base.ts";
 import { gitPathList } from "./branch-changes.ts";
 import {
@@ -18,6 +17,7 @@ import {
   hasZeroOtherIssues,
 } from "./fallow-audit-report.ts";
 import { type MovedEntries, readMovedEntries } from "./fallow-entry-moves.ts";
+import { linkInstalledPackages } from "./fallow-installed-packages.ts";
 import {
   type Env,
   holdSignals,
@@ -224,8 +224,6 @@ function stagedCommit(root: string, tree: string): string {
   return commit.stdout;
 }
 
-// Platform: Bun's isolated install gives each workspace package its own node_modules and links
-// packages by relative path, so copied links reach the staged files and a linked folder would not.
 function addInstalledPackages(root: string, tree: string, env: Env): void {
   const read = (...args: readonly string[]): string => {
     const listed = git(tree, args, withoutRepositoryLocation(env));
@@ -243,13 +241,9 @@ function addInstalledPackages(root: string, tree: string, env: Env): void {
     ":(glob)*/**/package.json",
   ]);
   for (const folder of manifests.map((path) => dirname(path))) {
-    const installed = join(root, folder, "node_modules");
-    if (!existsSync(installed)) continue;
-    cpSync(installed, join(tree, folder, "node_modules"), {
-      recursive: true,
-      verbatimSymlinks: true,
-      filter: (path) => !basename(path).startsWith("."),
-    });
+    const installed = join(folder, "node_modules");
+    if (existsSync(join(root, installed)))
+      linkInstalledPackages(root, tree, installed);
   }
 }
 

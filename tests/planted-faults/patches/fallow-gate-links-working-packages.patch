@@ -1,17 +1,11 @@
-diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
-index 44389751..bdab386d 100644
---- a/generated-repository/scripts/check-fallow-gate.ts
-+++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -245,11 +245,7 @@ function addInstalledPackages(root: string, tree: string, env: Env): void {
-   for (const folder of manifests.map((path) => dirname(path))) {
-     const installed = join(root, folder, "node_modules");
-     if (!existsSync(installed)) continue;
--    cpSync(installed, join(tree, folder, "node_modules"), {
--      recursive: true,
--      verbatimSymlinks: true,
--      filter: (path) => !basename(path).startsWith("."),
--    });
-+    symlinkSync(installed, join(tree, folder, "node_modules"));
+diff --git a/generated-repository/scripts/fallow-installed-packages.ts b/generated-repository/scripts/fallow-installed-packages.ts
+--- a/generated-repository/scripts/fallow-installed-packages.ts
++++ b/generated-repository/scripts/fallow-installed-packages.ts
+@@ -28,6 +28,6 @@
+     const inside = relative(realpathSync(root), target);
+     const parts = inside.split(sep);
+     const staged = parts[0] !== ".." && !parts.includes("node_modules");
+-    symlinkSync(staged ? join(tree, inside) : target, join(tree, entry));
++    symlinkSync(target, join(tree, entry));
    }
  }
- 

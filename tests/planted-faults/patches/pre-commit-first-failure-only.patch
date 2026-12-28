@@ -1,8 +1,8 @@
 diff --git a/.githooks/pre-commit b/.githooks/pre-commit
 --- a/.githooks/pre-commit
 +++ b/.githooks/pre-commit
-@@ -65,6 +65,7 @@ report_check() {
-   cat -- "$scratch/$1.log" >&2
+@@ -102,6 +102,7 @@ report_check() {
+   [ ! -f "$scratch/$1.log" ] || cat -- "$scratch/$1.log" >&2
    [ "$2" -ne 0 ] || return 0
    checks_failed=1
 +  exit 1

@@ -1,0 +1,44 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -122,7 +122,6 @@
+ settle_check() {
+   check_status=0
+   wait "$2" || check_status=$?
+-  forget_check "$2"
+   report_check "$1" "$check_status"
+ }
+ 
+@@ -283,9 +282,7 @@
+     cp "$(git rev-parse --git-path index)" "$unformatted_index"
+     start_check format write_staged_format
+   fi
+-  format_pid=$!
+-  wait "$format_pid" || format_status=$?
+-  forget_check "$format_pid"
++  wait "$!" || format_status=$?
+ else
+   : > "$scratch/format.log"
+ fi
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -144,7 +144,6 @@
+ settle_check() {
+   check_status=0
+   wait "$2" || check_status=$?
+-  forget_check "$2"
+   report_check "$1" "$check_status"
+ }
+ 
+@@ -241,9 +240,7 @@
+     cp "$(git rev-parse --git-path index)" "$unformatted_index"
+     start_check format write_staged_format
+   fi
+-  format_pid=$!
+-  wait "$format_pid" || format_status=$?
+-  forget_check "$format_pid"
++  wait "$!" || format_status=$?
+ else
+   : > "$scratch/format.log"
+ fi

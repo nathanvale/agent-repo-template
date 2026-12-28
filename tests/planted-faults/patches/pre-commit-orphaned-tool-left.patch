@@ -1,12 +1,13 @@
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -61,8 +61,6 @@
-       if (gate != "" && NR == 0) below[gate] = 1
+@@ -68,9 +68,6 @@
        for (i = 1; i <= count; i++)
          if (NR == 0 || parent[check[i]] == hook) below[check[i]] = 1
--      count = split(tools, tool)
--      for (i = 1; i <= count; i++) if (parent[tool[i]] == 1) below[tool[i]] = 1
+       count = split(tools, tool)
+-      for (i = 1; i <= count; i++)
+-        if (hook_group != "" && parent[tool[i]] == 1 && group[tool[i]] == hook_group)
+-          below[tool[i]] = 1
        do {
          grew = 0
          for (pid in parent)

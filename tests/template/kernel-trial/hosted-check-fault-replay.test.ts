@@ -263,6 +263,15 @@ describe("the hosted check", () => {
       },
     ]);
     expect(shards.length).toBeGreaterThan(1);
+    expect([first, shard, last].map((job) => Object.keys(job))).toEqual([
+      ["if", "runs-on", "timeout-minutes", "outputs", "steps"],
+      ["needs", "if", "runs-on", "timeout-minutes", "strategy", "env", "steps"],
+      ["needs", "if", "runs-on", "timeout-minutes", "steps"],
+    ]);
+    expect([first["runs-on"], last["runs-on"]]).toEqual([
+      "ubuntu-latest",
+      "ubuntu-latest",
+    ]);
     expect(first.steps).toEqual([
       { uses: "actions/checkout@v4", with: { "fetch-depth": 0 } },
       {
@@ -315,7 +324,16 @@ describe("the hosted check", () => {
       "always() && needs.earlier-result.outputs.results != '' && needs.earlier-result.outputs.passed != 'true'",
       10,
     ]);
-    expect(last.steps.slice(1)).toEqual([
+    expect(last.steps).toEqual([
+      {
+        name: "Pass only when every shard passed in this attempt",
+        env: {
+          COMMIT: "${{ needs.earlier-result.outputs.commit }}",
+          SHARDS: "${{ needs.fault-replay-shard.result }}",
+          STARTED_ATTEMPT: "${{ needs.earlier-result.outputs.attempt }}",
+        },
+        run: last.steps[0]?.run ?? "",
+      },
       {
         name: "Record this replay's result, so a later failure withdraws an earlier pass",
         if: "always()",
@@ -339,11 +357,6 @@ describe("the hosted check", () => {
     async (shards, attempt, exit, cause) => {
       const last = jobOf("fault-replay-nightly.yml", "fault-replay-nightly");
       const [verdict] = last.steps;
-      expect(verdict?.env).toEqual({
-        COMMIT: "${{ needs.earlier-result.outputs.commit }}",
-        SHARDS: "${{ needs.fault-replay-shard.result }}",
-        STARTED_ATTEMPT: "${{ needs.earlier-result.outputs.attempt }}",
-      });
       const temporary = folder("nightly-verdict-");
       const run = await spawnBounded(
         ["bash", "-e", "-c", verdict?.run ?? "exit 99"],

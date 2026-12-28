@@ -65,8 +65,15 @@ describe("fault replay shards", () => {
       const empty = await faultReplay(root, ["--shard", "1/3"]);
       expect(empty.exit).toBe(3);
       expect(empty.stderr).toContain("so the count is at most 2");
-      const mixed = await faultReplay(root, ["weak", "--shard", "1/2"]);
-      expect(mixed.exit).toBe(2);
+      for (const others of [
+        ["weak"],
+        ["--id", "weak"],
+        ["--changed-since", "HEAD"],
+      ]) {
+        const mixed = await faultReplay(root, [...others, "--shard", "1/2"]);
+        expect(mixed.exit, `${others.join(" ")}: ${mixed.stderr}`).toBe(2);
+        expect(mixed.stderr).toContain("bun run fault-replay --shard 1/4");
+      }
       expectNoLeftovers(root, first.temporary);
     },
     timeout,

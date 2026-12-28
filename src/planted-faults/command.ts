@@ -39,7 +39,7 @@ const usageInvalid =
 const replayIdentity = "bun-typescript-template.fault-replay.run";
 const addIdentity = "bun-typescript-template.planted-fault.add";
 const usageRepair =
-  "pass up to three positional ids, or repeat --id for more (for example: bun run fault-replay --id a --id b --id c --id d). Run bun run fault-replay --help to see every option.";
+  "pass up to three positional ids, or repeat --id for more (for example: bun run fault-replay --id a --id b --id c --id d), or pass --shard with an index and a count on its own (for example: bun run fault-replay --shard 1/4). Run bun run fault-replay --help to see every option.";
 
 const idValue = {
   kind: "string",

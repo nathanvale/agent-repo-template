@@ -1,0 +1,11 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -63,6 +63,7 @@
+     if: needs.earlier-result.outputs.passed != 'true'
+     runs-on: ubuntu-latest
+     timeout-minutes: 90
++    continue-on-error: true
+     strategy:
+       fail-fast: false
+       matrix:

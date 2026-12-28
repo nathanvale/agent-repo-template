@@ -69,7 +69,7 @@ export function formatPlantedFaultError(
   return raw.includes("Repair:") ? raw : `${raw} Repair: ${fallback}`;
 }
 
-export function shardFaultIds(root: string, shard: string): readonly string[] {
+function shardFaultIds(root: string, shard: string): readonly string[] {
   const faults = readRecordsOrThrow(root);
   const [index = 0, count = 0] = shard.split("/").map(Number);
   if (index < 1 || index > count)

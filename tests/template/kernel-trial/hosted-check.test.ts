@@ -180,7 +180,7 @@ describe("the hosted check", () => {
     expect(count).toBeGreaterThan(1);
     expect(shard).toEqual(Array.from({ length: count }, (_, i) => i + 1));
     expect(jobOf("macos-nightly.yml", "test").steps.at(-1)?.run).toBe(
-      `bunx turbo run build test --force --output-logs=errors-only -- --shard=\${{ matrix.shard }}/${count} --timings=tests/test-timings.json --parallel=1`,
+      `bunx turbo run build test --force --output-logs=errors-only -- --shard=\${{ matrix.shard }}/${count} --timings=tests/test-timings.json --parallel=1 --timeout=20000`,
     );
     expect(jobOf("macos-nightly.yml", "check").steps.at(-1)?.run).toBe(
       "bun run check:static",

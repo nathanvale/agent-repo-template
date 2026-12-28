@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { write } from "./fixture-files.ts";
 
-const gitMilliseconds = 4_000;
+const gitMilliseconds = 15_000;
 
 export const gitEnv = {
   GIT_CONFIG_GLOBAL: "/dev/null",

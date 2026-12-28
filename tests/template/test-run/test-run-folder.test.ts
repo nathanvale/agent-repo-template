@@ -12,7 +12,7 @@ import { trialStep } from "../../../src/kernel-trial/kernel-trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
   insideFolder,
-  isMacosFolder,
+  ownFolder,
   leftoverFolders,
   stopProcess,
   testRunFolderVariable,
@@ -316,7 +316,7 @@ test("only a folder that macOS itself keeps from being removed counts as made by
   const made = join(folder("test-run-macos-"), "com.apple.tipsd");
   mkdirSync(made);
   expect(
-    [dirname(userInfo().homedir), process.execPath, made].map(isMacosFolder),
+    [dirname(userInfo().homedir), process.execPath, made].map(ownFolder),
   ).toEqual([process.platform === "darwin", false, false]);
 });
 

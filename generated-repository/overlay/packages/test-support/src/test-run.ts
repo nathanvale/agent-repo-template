@@ -197,7 +197,7 @@ const bunNodeFolder = `bun-node-${process.getuid?.()}-${Bun.revision.slice(0, 9)
 
 // Platform: macOS services make folders in the user's temp folder during a test
 // run. They carry SF_NOUNLINK (0x100000), a flag that only the system can set.
-export function isMacosFolder(path: string): boolean {
+export function ownFolder(path: string): boolean {
   if (process.platform !== "darwin") return false;
   const { stdout } = runBare(["stat", "-f", "%f %HT", path]);
   const [flags, kind] = strictText.decode(stdout).trimEnd().split(" ");
@@ -245,7 +245,7 @@ function leftoversOf(
         (path) =>
           path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
       )
-      .filter((path) => !isMacosFolder(path)),
+      .filter((path) => !ownFolder(path)),
   );
 }
 

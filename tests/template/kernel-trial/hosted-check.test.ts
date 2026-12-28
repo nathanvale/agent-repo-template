@@ -173,14 +173,10 @@ describe("the hosted check", () => {
   });
 
   test("the macOS nightly runs the static checks and every shard of the whole suite, uncached", () => {
-    const { shard } = jobOf("macos-nightly.yml", "test").strategy?.matrix ?? {
-      shard: [],
-    };
-    const count = shard.length;
-    expect(count).toBeGreaterThan(1);
-    expect(shard).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+    const { matrix } = jobOf("macos-nightly.yml", "test").strategy ?? {};
+    expect(matrix).toEqual({ shard: [1, 2, 3, 4, 5] });
     expect(jobOf("macos-nightly.yml", "test").steps.at(-1)?.run).toBe(
-      `bunx turbo run build test --force --output-logs=errors-only -- --shard=\${{ matrix.shard }}/${count} --timings=tests/test-timings.json --parallel=1 --timeout=20000`,
+      `bunx turbo run build test --force --output-logs=errors-only -- --shard=\${{ matrix.shard }}/5 --timings=tests/test-timings.json --parallel=1 --timeout=20000`,
     );
     expect(jobOf("macos-nightly.yml", "check").steps.at(-1)?.run).toBe(
       "bun run check:static",

@@ -9,7 +9,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { userInfo } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join, parse, relative, sep } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
   leftoverFolders,
@@ -372,12 +372,13 @@ test(
     const temp = folder("test-run-temp-");
     const seen = join(folder("test-run-seen-"), "seen");
     symlinkSync(temp, seen);
-    const homes = dirname(userInfo().homedir);
+    const { root: top } = parse(userInfo().homedir);
+    const homes = relative(top, dirname(userInfo().homedir)).split(sep)[0];
     const body = `import { test } from "bun:test";
 import { symlinkSync, unlinkSync } from "node:fs";
-test("shows the folder that holds the home folders", () => {
+test("shows the top folder", () => {
   unlinkSync(process.env.SEEN);
-  symlinkSync(${JSON.stringify(dirname(homes))}, process.env.SEEN);
+  symlinkSync(${JSON.stringify(top)}, process.env.SEEN);
 });`;
     const lines: string[] = [];
     const result = await runTests([], {
@@ -392,8 +393,8 @@ test("shows the folder that holds the home folders", () => {
     const text = lines.join("\n");
     expect(result.exitCode, text).toBe(1);
     expect(text).toContain(`\n  ${join(seen, "etc")}\n`);
-    expect(text.includes(`\n  ${join(seen, basename(homes))}\n`)).toBe(
-      process.platform !== "darwin",
+    expect(text.includes(`\n  ${join(seen, `${homes}`)}\n`)).toBe(
+      process.platform !== "darwin" && homes !== "",
     );
   },
   processWatchdog(1),

@@ -215,7 +215,7 @@ describe("task hashes for generated environment values", () => {
       );
       expect(problems).toEqual([]);
     },
-    processWatchdog(3 * passThroughVariables.length + 1),
+    processWatchdog(4),
   );
 });
 

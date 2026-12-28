@@ -37,6 +37,7 @@ done
 
 scratch=
 unformatted_index=
+fallow_index=
 checks_running=
 check_pids=
 
@@ -104,6 +105,7 @@ clean_up() {
     stop_checks
   fi
   [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index"
+  [ -z "$fallow_index" ] || rm -f -- "$fallow_index" "$fallow_index.lock"
   [ -z "$scratch" ] || rm -rf -- "$scratch"
 }
 trap clean_up EXIT
@@ -222,9 +224,10 @@ check_fallow() {
     '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
     '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
     'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
+    cp "$(git rev-parse --git-path index)" "$fallow_index"
     fallow_status=0
     sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \
-      bun --no-install scripts/check-fallow-gate.ts --staged || fallow_status=$?
+      env GIT_INDEX_FILE="$fallow_index" bun --no-install scripts/check-fallow-gate.ts --staged || fallow_status=$?
     rm -f -- "$scratch/fallow-gate.pid"
     if [ "$fallow_status" -ne 0 ]; then
       echo "pre-commit: fallow found new problems in the staged changes, compared with their merge base with origin/main (above). Repair: correct each one in code, stage the change, and commit again. Done when this hook passes on the same commit." >&2
@@ -233,6 +236,11 @@ check_fallow() {
   fi
 }
 
+git_dir=$(git rev-parse --absolute-git-dir)
+[ -n "$git_dir" ]
+# git write-tree replaces the index it reads, so the Fallow gate gets a copy.
+fallow_index="$git_dir/pre-commit-index.$$.fallow"
+
 # Formatting writes the index and the working tree, so it ends before any other
 # check starts.
 format_status=0
@@ -240,8 +248,6 @@ if [ -n "$(staged | tr -d '\0')" ]; then
   if ! uses_primary_index || ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
     start_check format check_staged_blobs
   else
-    git_dir=$(git rev-parse --absolute-git-dir)
-    [ -n "$git_dir" ]
     unformatted_index="$git_dir/pre-commit-index.$$"
     cp "$(git rev-parse --git-path index)" "$unformatted_index"
     start_check format write_staged_format
@@ -262,8 +268,8 @@ read_unformatted() {
   "$@"
 }
 
-# These run side by side. No check may take the index lock to refresh the index,
-# because the Fallow gate needs that lock to write the staged tree.
+# These run side by side. No check may refresh the index, because that replaces
+# the file, and on Linux a Bun check can then fail to find it.
 export GIT_OPTIONAL_LOCKS=0
 start_check names read_unformatted bun run check:names --staged
 names_check=$!

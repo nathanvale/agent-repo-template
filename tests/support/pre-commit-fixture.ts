@@ -64,7 +64,7 @@ git show ":${sourcePath}" > "$STEPS.$name"
 echo "\${GIT_OPTIONAL_LOCKS:-unset}" > "$STEPS.$name.locks"
 lock=
 if [ "$name" = fallow ] && [ -n "\${HOLD_LOCK_UNTIL:-}" ]; then
-  lock="$(git rev-parse --git-path index).lock"
+  lock="$ROOT/.git/index.lock"
   : > "$lock"
   echo "locked" >> "$STEPS"
 fi

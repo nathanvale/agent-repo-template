@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
 import { join } from "node:path";
 import { startChild } from "../../../scripts/process-runner.ts";
 import { ownedFolders, write } from "../../support/fixture-files.ts";
@@ -22,6 +28,7 @@ import {
 
 const folder = ownedFolders();
 
+const realGateNoHang = "none";
 const namesLikeTheGate = [
   "check-fallow-gate.ts",
   "generated-repository/scripts/check-fallow-gate.ts",
@@ -169,7 +176,7 @@ describe.each(hooks)("$hook runs its checks side by side", (hook) => {
   );
 
   test(
-    "no check needs the index lock while the Fallow gate holds it",
+    "no check needs the index lock",
     async () => {
       const change = preCommitFixture(folder, hook);
       const last = hook === templateHook ? "types" : "lint";
@@ -182,6 +189,26 @@ describe.each(hooks)("$hook runs its checks side by side", (hook) => {
       expect(change.lines()).toContain("locked");
       for (const name of hook.sideBySide)
         expect(change.seenBy(`${name}.locks`), name).toBe("0\n");
+    },
+    processWatchdog(1),
+  );
+
+  test(
+    "the side-by-side checks leave Git's index file in place, so none of them can miss it",
+    async () => {
+      const change = preCommitFixture(folder, hook);
+      change.stagePartly([sourcePath]);
+      const index = join(change.root, ".git/index");
+      const before = statSync(index).ino;
+      const done = await spawnBounded([".githooks/pre-commit"], {
+        cwd: change.root,
+        env: { ...change.env, HANG: realGateNoHang },
+        processGroup: true,
+      });
+      expect(change.lines(), done.stderr).toContain("end fallow");
+      expect(done.stderr).not.toContain(hook.repairs.fallow);
+      expect(statSync(index).ino).toBe(before);
+      expect(change.leftInGitFolder()).toEqual([]);
     },
     processWatchdog(1),
   );

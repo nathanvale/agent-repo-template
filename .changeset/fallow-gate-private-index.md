@@ -1,0 +1,7 @@
+---
+"bun-typescript-template": patch
+---
+
+A commit on Linux is no longer refused now and then with `check:names: ENOENT: no such file or directory, lstat '.../next-index-<number>.lock'`. The commit hook runs its checks side by side, and the Fallow gate made Git replace the index file while another check was looking it up. `.githooks/pre-commit` now gives the gate its own copy of the index, and removes the copy when the hook ends or is stopped.
+
+Action: Generated repositories get the updated `.githooks/pre-commit` on their next Template upgrade.

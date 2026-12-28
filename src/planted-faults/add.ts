@@ -1,5 +1,6 @@
 import { basename } from "node:path";
 import { gitOrThrow } from "./git.ts";
+import { patchChangesLateFailureWait } from "./late-failure-wait.ts";
 import { type Fault, parseFault, patchFolder } from "./records.ts";
 
 export type PreparedPlantedFault =
@@ -45,6 +46,9 @@ export function preparePlantedFault(
       testFile,
       title,
       source: `${short} ${subject}`,
+      ...(patchChangesLateFailureWait(reverse)
+        ? { keepLateFailureWait: true }
+        : {}),
     },
     "planted-fault:add",
     root,

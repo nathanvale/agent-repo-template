@@ -1,0 +1,8 @@
+{
+  "id": "late-failure-wait-switch-variable-kept",
+  "patch": "tests/planted-faults/patches/late-failure-wait-switch-variable-kept.patch",
+  "testFile": "tests/template/test-run/test-run-late-failure-replay.test.ts",
+  "title": "^the preload removes the replay variable, so a test and its children never see it$",
+  "source": "3fd58df5 fix(fault-replay): skip the late failure wait during planted-fault replay",
+  "keepLateFailureWait": true
+}

@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -63,7 +63,7 @@ jobs:
+       - run: bun run fault-replay --fresh
+         if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
+       - name: Record this replay's result, so a later failure withdraws an earlier pass
+-        if: always() && steps.commit.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
++        if: steps.commit.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
+         uses: actions/cache/save@v4
+         with:
+           path: ${{ runner.temp }}/fault-replay-result

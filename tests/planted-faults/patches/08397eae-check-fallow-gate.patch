@@ -1,13 +1,13 @@
 diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
 --- a/generated-repository/scripts/check-fallow-gate.ts
 +++ b/generated-repository/scripts/check-fallow-gate.ts
-@@ -248,14 +248,10 @@ async function gateStagedTree(
-   if (!hasRemoteMain(root, env)) {
-     const audit = planGate(root, "HEAD", env);
-     say(audit.notice ?? "");
+@@ -257,14 +257,10 @@ async function gateStagedTree(
+   const headPlan = planGate(root, "HEAD", env);
+   if (headPlan.notice !== null) {
+     say(headPlan.notice);
 -    const allowed = allowedPatterns(
 -      root,
--      audit.base,
+-      headPlan.base,
 -      "HEAD",
 -      env,
 -      false,
@@ -20,7 +20,7 @@ diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repos
      const stagedEnv = { ...withoutRepositoryLocation(env), ...override };
      return acceptAllowedFindings(
        await runFallow(root, root, auditArgs(["--staged"], allowed), stagedEnv),
-@@ -264,7 +260,10 @@ async function gateStagedTree(
+@@ -273,7 +269,10 @@ async function gateStagedTree(
    }
    const commit = stagedCommit(root, staged);
    const audit = planGate(root, commit, env);

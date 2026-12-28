@@ -1,17 +1,14 @@
-diff --git a/scripts/planted-faults.ts b/scripts/planted-faults.ts
---- a/scripts/planted-faults.ts
-+++ b/scripts/planted-faults.ts
-@@ -295,12 +295,9 @@ export async function replay(
-     const tested = async (name: string) => {
-       const report = join(folder, `${name}.xml`);
-       const args = ["--reporter=junit", `--reporter-outfile=${report}`];
-       return testRun(
--        await inTree(
--          [process.execPath, ...testArgs(fault), ...args],
--          ["npm_lifecycle_event"],
--        ),
-+        await inTree([process.execPath, ...testArgs(fault), ...args]),
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -192,8 +192,8 @@
+         await inTree(
+           [process.execPath, ...testArgs(fault), ...args],
+           lease === undefined
+-            ? ["npm_lifecycle_event", lateFailureWaitOffVariable]
+-            : ["npm_lifecycle_event"],
++            ? [lateFailureWaitOffVariable]
++            : [],
+           lease?.overrides,
+         ),
          report,
-       );
-     };
-     const faulted = () => {

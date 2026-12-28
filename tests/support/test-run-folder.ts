@@ -1,16 +1,21 @@
 import { afterAll } from "bun:test";
-import { realpathSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { lstatSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { basename, isAbsolute, join } from "node:path";
 import { stopLiveGroups } from "../../scripts/process-runner.ts";
+import { refusalDocsUrl, refusalLine } from "../../scripts/refusal-entry.ts";
 import { holdTestOutput } from "./quiet-test-output.ts";
 import {
   faultResultStoreVariable,
   insideFolder,
+  lateFailureWaitOffVariable,
   stopProcess,
   teardownMark,
   testRunFolderVariable,
   testRunProcessVariable,
 } from "../../scripts/test-run.ts";
+
+// Platform: the GitHub Actions in-process job sets BASE for its whole step, coverage run included.
+delete process.env.BASE;
 
 function real(path: string | undefined): string | undefined {
   try {
@@ -90,3 +95,49 @@ else
   process.stderr.write(
     "Warning: bun test started without scripts/test-run.ts, so child processes can write outside a test run folder, into the system temp folder. bun run test is the guarded route.\n",
   );
+
+const lateFailureWaitMilliseconds = 1_000;
+const replayLeaseToken = /^[0-9a-f]{32}$/;
+
+// Interface: only fault replay turns the late failure wait off, by passing
+// <token>:<lease file> for a lease file it wrote, named for that token.
+function replayTurnedWaitOff(raw: string | undefined): boolean {
+  if (raw === undefined) return false;
+  const separator = raw.indexOf(":");
+  if (separator === -1) return false;
+  const token = raw.slice(0, separator);
+  const leasePath = raw.slice(separator + 1);
+  if (!replayLeaseToken.test(token) || !isAbsolute(leasePath)) return false;
+  if (basename(leasePath) !== `late-failure-wait-${token}.lease`) return false;
+  return lstatSync(leasePath, { throwIfNoEntry: false })?.isFile() === true;
+}
+
+const lateFailureWaitOn = !replayTurnedWaitOff(
+  process.env[lateFailureWaitOffVariable],
+);
+delete process.env[lateFailureWaitOffVariable];
+
+async function guardLateFailures(): Promise<void> {
+  if (!lateFailureWaitOn) return;
+  if (
+    Number.isInteger(testRunProcess) &&
+    testRunProcess > 0 &&
+    runnerGone(testRunProcess)
+  )
+    return;
+  const settled = Promise.withResolvers<void>();
+  setTimeout(settled.resolve, lateFailureWaitMilliseconds);
+  await settled.promise;
+  const exitCode = process.exitCode;
+  if (exitCode !== undefined && exitCode !== 0)
+    throw new Error(
+      refusalLine({
+        cause: `test-run: a test left process.exitCode set to ${String(exitCode)}.`,
+        repair:
+          "avoid setting process.exitCode in tests; fail with an assertion or throw instead.",
+        docs: refusalDocsUrl({ page: "test-run" }),
+      }),
+    );
+}
+
+afterAll(guardLateFailures, { timeout: lateFailureWaitMilliseconds + 1_000 });

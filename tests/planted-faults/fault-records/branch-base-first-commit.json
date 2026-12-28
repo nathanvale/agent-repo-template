@@ -1,0 +1,7 @@
+{
+  "id": "branch-base-first-commit",
+  "patch": "tests/planted-faults/patches/branch-base-first-commit.patch",
+  "testFile": "tests/template/changesets/skip-branch-gates.test.ts",
+  "title": "^Case 4: main with no origin/main and more than one commit runs branch gates against the first commit$",
+  "source": "R002 feat(check): resolve branch base from local main or first commit when origin/main is missing"
+}

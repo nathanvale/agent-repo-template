@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -112,7 +112,7 @@ export function planGate(
+   head: string,
+   env: Env = process.env,
+ ): GatePlan {
+-  const resolved = resolveBranchBase(root, env, head);
++  const resolved = resolveBranchBase(root, { ...env, BASE: undefined }, head);
+   switch (resolved.kind) {
+     case "base":
+       return { base: resolved.base, notice: null };

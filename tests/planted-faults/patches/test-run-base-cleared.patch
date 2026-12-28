@@ -1,0 +1,13 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+index c5347597..904b34dc 100644
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -14,7 +14,7 @@ import {
+ } from "../../scripts/test-run.ts";
+ 
+ // Platform: the GitHub Actions in-process job sets BASE for its whole step, coverage run included.
+-delete process.env.BASE;
++void process.env.BASE;
+ 
+ function real(path: string | undefined): string | undefined {
+   try {

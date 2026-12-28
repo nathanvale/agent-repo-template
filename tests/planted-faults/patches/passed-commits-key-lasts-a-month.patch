@@ -1,0 +1,12 @@
+diff --git a/.github/actions/passed-commits/action.yml b/.github/actions/passed-commits/action.yml
+--- a/.github/actions/passed-commits/action.yml
++++ b/.github/actions/passed-commits/action.yml
+@@ -41,7 +41,7 @@ runs:
+         mkdir -p "$folder"
+         echo "$commits" > "$folder/commits"
+         echo "path=$folder" >> "$GITHUB_OUTPUT"
+-        echo "results=result-$JOB-$(date -u +%G-%V)-$commits-" >> "$GITHUB_OUTPUT"
++        echo "results=result-$JOB-$(date -u +%Y-%m)-$commits-" >> "$GITHUB_OUTPUT"
+     - name: Look for the newest earlier result
+       id: lookup
+       if: github.run_attempt == 1 && (github.event_name == 'pull_request' || github.event_name == 'schedule')

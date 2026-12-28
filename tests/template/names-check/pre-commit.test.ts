@@ -238,6 +238,7 @@ async function treeForCommitIndex(
     writeFileSync(hookPath, hookText);
     chmodSync(hookPath, 0o755);
     for (const file of [
+      "branch-base.ts",
       "check-fallow-gate.ts",
       "fallow-audit-report.ts",
       "fallow-entry-moves.ts",
@@ -273,6 +274,7 @@ async function treeForCommitIndex(
     "src/other.ts",
   );
   await runFixtureGit(tree, "commit", "--quiet", "--no-verify", "-m", "extra");
+  await runFixtureGit(tree, "update-ref", "refs/remotes/origin/main", "HEAD");
   return tree;
 }
 

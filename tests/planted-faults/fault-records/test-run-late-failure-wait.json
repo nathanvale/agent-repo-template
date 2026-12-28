@@ -1,0 +1,8 @@
+{
+  "id": "test-run-late-failure-wait",
+  "patch": "tests/planted-faults/patches/test-run-late-failure-wait.patch",
+  "testFile": "tests/template/test-run/test-run-late-failure.test.ts",
+  "title": "^the test run fails when timer throws 300 ms after the file's only test while another file is running$",
+  "source": "R267: preload waits 1000 ms after each test file so late failures fail the test run",
+  "keepLateFailureWait": true
+}

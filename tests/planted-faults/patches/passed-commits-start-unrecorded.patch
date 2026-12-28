@@ -1,0 +1,9 @@
+diff --git a/.github/actions/passed-commits/action.yml b/.github/actions/passed-commits/action.yml
+--- a/.github/actions/passed-commits/action.yml
++++ b/.github/actions/passed-commits/action.yml
+@@ -59,4 +59,4 @@ runs:
+       uses: actions/cache/save@v4
+       with:
+         path: ${{ steps.commits.outputs.path }}
+-        key: ${{ steps.commits.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-started
++        key: ${{ steps.commits.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-success

@@ -1,0 +1,12 @@
+diff --git a/.github/actions/passed-commits/action.yml b/.github/actions/passed-commits/action.yml
+--- a/.github/actions/passed-commits/action.yml
++++ b/.github/actions/passed-commits/action.yml
+@@ -14,7 +14,7 @@ inputs:
+ outputs:
+   passed:
+     description: The text true when the newest earlier run passed.
+-    value: ${{ endsWith(steps.lookup.outputs.cache-matched-key, '-success') }}
++    value: ${{ steps.lookup.outputs.cache-matched-key != '' }}
+   results:
+     description: The start of every cache key that records a result of this job on these commits.
+     value: ${{ steps.commits.outputs.results }}

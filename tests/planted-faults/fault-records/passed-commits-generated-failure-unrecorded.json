@@ -1,0 +1,7 @@
+{
+  "id": "passed-commits-generated-failure-unrecorded",
+  "patch": "tests/planted-faults/patches/passed-commits-generated-failure-unrecorded.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check-passed-commits.test.ts",
+  "title": "a later failure withdraws an earlier pass, because every run records its own result and only a newest success counts",
+  "source": "perf(ci): reuse a job's pass on the same commits when only the title or body changed"
+}

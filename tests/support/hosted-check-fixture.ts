@@ -32,10 +32,11 @@ export type Workflow = {
   readonly on: Record<string, unknown>;
   readonly concurrency?: {
     readonly group?: string;
-    readonly "cancel-in-progress"?: boolean;
+    readonly "cancel-in-progress"?: boolean | string;
   };
   readonly permissions?: Record<string, string>;
   readonly jobs: Record<string, Job>;
+  readonly runs?: { readonly steps: readonly Step[] };
 };
 
 export const workflows = join(ROOT, ".github/workflows");

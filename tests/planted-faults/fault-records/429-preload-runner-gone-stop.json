@@ -3,5 +3,6 @@
   "patch": "tests/planted-faults/patches/429-preload-runner-gone-stop.patch",
   "testFile": "tests/template/test-run/test-run-groups.test.ts",
   "title": "^when the runner is gone, the preload stops a detached group a test still holds before it stops bun test$",
-  "source": "issue #429 part 2: stop every detached group a test still holds"
+  "source": "issue #429 part 2: stop every detached group a test still holds",
+  "keepLateFailureWait": true
 }

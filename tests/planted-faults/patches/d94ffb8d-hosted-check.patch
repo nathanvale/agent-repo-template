@@ -1,5 +1,4 @@
 diff --git a/generated-repository/overlay/.github/workflows/hosted-check.yml b/generated-repository/overlay/.github/workflows/hosted-check.yml
-index 6d70d078..457aefac 100644
 --- a/generated-repository/overlay/.github/workflows/hosted-check.yml
 +++ b/generated-repository/overlay/.github/workflows/hosted-check.yml
 @@ -26,10 +26,8 @@ jobs:
@@ -14,7 +13,7 @@ index 6d70d078..457aefac 100644
      steps:
        - uses: actions/checkout@v4
          with:
-@@ -58,22 +56,6 @@ jobs:
+@@ -90,22 +88,6 @@ jobs:
          env:
            RUMDL_OUTPUT_FORMAT: github
          run: bun run check:static
@@ -35,11 +34,9 @@ index 6d70d078..457aefac 100644
 -          fi
 -          bun run check:branch
        - name: Build and test what this pull request can affect, or everything uncached on main and nightly
+         if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
          env:
-           TURBO_FLAG: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
-@@ -106,8 +88,24 @@ jobs:
-       - name: Check that changed source files run in-process
-         if: github.event_name == 'pull_request'
+@@ -165,6 +147,22 @@ jobs:
          env:
            BASE: ${{ github.event.pull_request.base.sha }}
          run: bun run check:in-process-functions
@@ -59,6 +56,6 @@ index 6d70d078..457aefac 100644
 +            exit 1
 +          fi
 +          bun run check:branch
-       - name: Save the Turborepo task cache from main only
-         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+       - name: Record this run's result
+         if: always() && steps.commits.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
          uses: actions/cache/save@v4

@@ -1,0 +1,11 @@
+diff --git a/src/planted-faults/replay.ts b/src/planted-faults/replay.ts
+--- a/src/planted-faults/replay.ts
++++ b/src/planted-faults/replay.ts
+@@ -194,7 +194,6 @@
+           lease === undefined
+             ? ["npm_lifecycle_event", lateFailureWaitOffVariable]
+             : ["npm_lifecycle_event"],
+-          lease?.overrides,
+         ),
+         report,
+       );

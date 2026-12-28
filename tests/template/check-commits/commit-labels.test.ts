@@ -359,10 +359,11 @@ describe("the Commit label gate", () => {
     );
   });
 
-  test("both Hosted check workflows rerun on pull_request edited so title renames recheck Commit labels", () => {
+  test("every Hosted check workflow reruns on pull_request edited so title renames recheck Commit labels, and an edit never cancels the live run", () => {
     for (const workflowPath of [
       ".github/workflows/ci.yml",
       "generated-repository/hosted-check/ci.yml",
+      "generated-repository/overlay/.github/workflows/hosted-check.yml",
     ]) {
       const parsed = asRecord(
         Bun.YAML.parse(readFileSync(join(ROOT, workflowPath), "utf8")),
@@ -385,7 +386,7 @@ describe("the Commit label gate", () => {
           ? undefined
           : own(concurrency, "cancel-in-progress"),
         workflowPath,
-      ).toBe(true);
+      ).toBe("${{ github.event.action != 'edited' }}");
     }
   });
 

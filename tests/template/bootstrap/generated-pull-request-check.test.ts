@@ -77,7 +77,7 @@ test(
       await readFile(join(destination, "package.json"), "utf8"),
     ).scripts;
     expect(scripts.check).toBe(
-      "bun run check:static && ( bun run --silent check:skip-branch-gates || bun run check:branch ) && turbo run build test --output-logs=errors-only",
+      "bun run check:static && bun run --silent check:skip-branch-gates && turbo run build test --output-logs=errors-only && bun run --silent check:skip-branch-gates --notice",
     );
     expect(scripts["check:pr"]).toBe("BRANCH_GATES=required bun run check");
     expect(scripts["check:branch"]).toContain("bun run check:changesets");
@@ -220,7 +220,14 @@ test.each([
     );
     expect(passed.exitCode, output(passed)).toBe(0);
     expect(passed.stderr).toContain(
-      'Notice: bun run check skipped the branch gates (changesets, recorded health sizes, names against the base, commit labels and template-owned paths) because the base "origin/main" is missing.',
+      "Notice: incomplete: branch gates skipped (changesets, recorded health sizes, names against the base, commit labels and template-owned paths)",
+    );
+    const stderrLines = passed.stderr
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "");
+    expect(stderrLines.at(-1)).toContain(
+      "Notice: incomplete: branch gates skipped",
     );
     const refused = await runIn(
       destination,
@@ -233,6 +240,89 @@ test.each([
     expect(refused.stderr).not.toContain("Notice:");
   },
   processWatchdog(4, 2),
+);
+
+test(
+  "a bootstrapped repository with no remote refuses a bad name added after the first commit",
+  async () => {
+    const destination = await bootstrapRepository();
+    git(destination, "update-ref", "-d", "refs/remotes/origin/main");
+    const cliPath = join(destination, "src/cli.ts");
+    commitIn(destination, "feat: add bad name", {
+      "src/cli.ts": `${await readFile(cliPath, "utf8")}\nexport const zorbleQuuxMeter = 1;\n`,
+      ".changeset/bad-name.md": await patchChangeset(destination),
+    });
+    const refused = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
+    expect(refused.exitCode, output(refused)).toBe(1);
+    expect(refused.stderr).toContain("zorble");
+    expect(output(refused)).not.toContain("compares with HEAD only");
+  },
+  processWatchdog(4, 1),
+);
+
+test(
+  "a bootstrapped repository on master with no remote passes check on its second and third commits, silent about the base",
+  async () => {
+    const destination = await bootstrapRepository();
+    git(destination, "update-ref", "-d", "refs/remotes/origin/main");
+    git(destination, "branch", "-m", "main", "master");
+    for (const [name, subject] of [
+      ["second", "chore: note the second change"],
+      ["third", "chore: note the third change"],
+    ] as const) {
+      await writeFile(
+        join(destination, `.changeset/${name}.md`),
+        await patchChangeset(destination),
+      );
+      git(destination, "add", "--", `.changeset/${name}.md`);
+      git(destination, "commit", "--quiet", "-m", subject);
+    }
+    const passed = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
+    expect(passed.exitCode, output(passed)).toBe(0);
+    expect(passed.stderr).not.toContain("check:branch:");
+    expect(passed.stderr).not.toContain("Notice: incomplete");
+  },
+  processWatchdog(4, 1),
+);
+
+test(
+  "a bootstrapped repository on master with no remote refuses a bad name planted in its second commit",
+  async () => {
+    const destination = await bootstrapRepository();
+    const first = git(destination, "rev-parse", "HEAD");
+    git(destination, "update-ref", "-d", "refs/remotes/origin/main");
+    git(destination, "branch", "-m", "main", "master");
+    const cliPath = join(destination, "src/cli.ts");
+    commitIn(destination, "feat: add bad name", {
+      "src/cli.ts": `${await readFile(cliPath, "utf8")}\nexport const zorbleQuuxMeter = 1;\n`,
+      ".changeset/bad-name.md": await patchChangeset(destination),
+    });
+    commitIn(destination, "chore: a third commit", {
+      ".changeset/third.md": await patchChangeset(destination),
+    });
+    const refused = await runIn(
+      destination,
+      ["run", "check"],
+      gitEnv,
+      generatedCheckBound,
+    );
+    expect(refused.exitCode, output(refused)).toBe(1);
+    expect(refused.stderr).toContain("zorble");
+    expect(refused.stderr).toContain(
+      `check:branch: a branch gate refused against the first commit ${first}, because origin/main is missing.`,
+    );
+  },
+  processWatchdog(4, 1),
 );
 
 test(

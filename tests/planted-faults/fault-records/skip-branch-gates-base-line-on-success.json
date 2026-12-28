@@ -1,0 +1,7 @@
+{
+  "id": "skip-branch-gates-base-line-on-success",
+  "patch": "tests/planted-faults/patches/skip-branch-gates-base-line-on-success.patch",
+  "testFile": "tests/template/changesets/skip-branch-gates.test.ts",
+  "title": "^Case 3: a non-main branch with local main and no origin/main runs branch gates against the local main merge base$",
+  "source": "R002 fix(check): name the branch base only when a branch gate refuses"
+}

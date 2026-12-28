@@ -1,0 +1,12 @@
+diff --git a/generated-repository/hosted-check/ci.yml b/generated-repository/hosted-check/ci.yml
+--- a/generated-repository/hosted-check/ci.yml
++++ b/generated-repository/hosted-check/ci.yml
+@@ -157,7 +157,7 @@ jobs:
+           BASE: ${{ github.event.pull_request.base.sha }}
+         run: bun run check:in-process-functions
+       - name: Record this run's result
+-        if: always() && steps.commits.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
++        if: steps.commits.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
+         uses: actions/cache/save@v4
+         with:
+           path: ${{ runner.temp }}/passed-commits

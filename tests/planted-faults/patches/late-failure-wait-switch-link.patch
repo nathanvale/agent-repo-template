@@ -1,0 +1,12 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -110,7 +110,7 @@
+   if (!replayLeaseToken.test(token) || !isAbsolute(leasePath)) return false;
+   if (basename(leasePath) !== `late-failure-wait-${token}.lease`) return false;
+   // lstat, not stat: a symbolic link to a lease file does not count.
+-  return lstatSync(leasePath, { throwIfNoEntry: false })?.isFile() === true;
++  return lstatSync(leasePath, { throwIfNoEntry: false }) !== undefined;
+ }
+ 
+ const lateFailureWaitOn = !replayTurnedWaitOff(

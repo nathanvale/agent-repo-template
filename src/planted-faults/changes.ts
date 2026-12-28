@@ -28,6 +28,16 @@ function parseJson(text: string | undefined): unknown {
   }
 }
 
+const faultFields = [
+  "id",
+  "patch",
+  "testFile",
+  "title",
+  "source",
+  "removesBound",
+  "keepLateFailureWait",
+] as const satisfies readonly (keyof Fault)[];
+
 function sameFaultContent(current: Fault, previous: unknown): boolean {
   if (
     typeof previous !== "object" ||
@@ -36,14 +46,7 @@ function sameFaultContent(current: Fault, previous: unknown): boolean {
   )
     return false;
   const own = new Map(Object.entries(previous));
-  return (
-    own.get("id") === current.id &&
-    own.get("patch") === current.patch &&
-    own.get("testFile") === current.testFile &&
-    own.get("title") === current.title &&
-    own.get("source") === current.source &&
-    own.get("removesBound") === current.removesBound
-  );
+  return faultFields.every((field) => own.get(field) === current[field]);
 }
 
 function isEntryList(value: unknown): value is readonly unknown[] {

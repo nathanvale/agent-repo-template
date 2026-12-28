@@ -1,0 +1,14 @@
+diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
+--- a/tests/support/test-run-folder.ts
++++ b/tests/support/test-run-folder.ts
+@@ -100,9 +100,6 @@ async function guardLateFailures(): Promise<void> {
+     testRunProcess > 0 &&
+     runnerGone(testRunProcess)
+   )
+     return;
+-  const settled = Promise.withResolvers<void>();
+-  setTimeout(settled.resolve, lateFailureWaitMilliseconds);
+-  await settled.promise;
+   const exitCode = process.exitCode;
+   if (exitCode !== undefined && exitCode !== 0)
+     throw new Error(

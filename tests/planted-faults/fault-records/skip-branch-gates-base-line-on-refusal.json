@@ -1,0 +1,7 @@
+{
+  "id": "skip-branch-gates-base-line-on-refusal",
+  "patch": "tests/planted-faults/patches/skip-branch-gates-base-line-on-refusal.patch",
+  "testFile": "tests/template/changesets/skip-branch-gates.test.ts",
+  "title": "^Case 4: a master branch with commits and neither origin/main nor local main runs branch gates against the first commit, silent on success and naming it on refusal$",
+  "source": "R002 fix(check): name the branch base only when a branch gate refuses"
+}

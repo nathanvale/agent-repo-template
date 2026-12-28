@@ -63,9 +63,13 @@ export function leavesNoRuntimeCode(root: string, path: string): boolean {
   // Platform: Bun drops an import whose names are all marked type. TypeScript
   // and web bundlers keep it, so the file it names still runs.
   const { outputText } = ts.transpileModule(read.text, {
-    fileName: path,
+    // Platform: for a .cts file, or one with no export, TypeScript adds lines
+    // that load no code, so every file is read as an ES module.
+    fileName: extname(path) === ".tsx" ? "types.tsx" : "types.mts",
     compilerOptions: {
       module: ts.ModuleKind.ESNext,
+      moduleDetection: ts.ModuleDetectionKind.Force,
+      removeComments: true,
       target: ts.ScriptTarget.ESNext,
       verbatimModuleSyntax: true,
     },

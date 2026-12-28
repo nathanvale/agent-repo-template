@@ -65,6 +65,16 @@ describe("a source file with only types", () => {
       "export type Props = { readonly title: string };\nexport declare const shown: Props;\n",
     ],
     [
+      "src/header.ts",
+      "// The cards a deck holds.\n\nexport interface Card { readonly id: string }\n",
+    ],
+    [
+      "src/ending.ts",
+      '/// <reference types="bun" />\n/** One card. */\nexport type Card = 1;\n\n// The end.\n',
+    ],
+    ["src/common.cts", "export type Card = 1;\n"],
+    ["src/ambient.ts", "interface Card { readonly id: string }\n"],
+    [
       "src/augment.mts",
       "declare global { interface Window { ready: boolean } }\nexport {};\n",
     ],

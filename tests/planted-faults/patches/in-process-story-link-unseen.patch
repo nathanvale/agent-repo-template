@@ -1,7 +1,7 @@
 diff --git a/generated-repository/scripts/in-process-source-files.ts b/generated-repository/scripts/in-process-source-files.ts
 --- a/generated-repository/scripts/in-process-source-files.ts
 +++ b/generated-repository/scripts/in-process-source-files.ts
-@@ -96,7 +96,7 @@
+@@ -100,7 +100,7 @@
    if (resolved.kind === "failed")
      return STORY_SPECIFIER.test(specifier) ? specifier : undefined;
    const file = resolved.value.replace(/[?#].*$/, "");

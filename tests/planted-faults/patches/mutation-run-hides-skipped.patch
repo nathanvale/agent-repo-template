@@ -1,13 +1,13 @@
 diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
-index 415c166a..93d23f83 100644
+index 049907cd..93d1d3fa 100644
 --- a/.github/workflows/mutation.yml
 +++ b/.github/workflows/mutation.yml
-@@ -73,7 +73,7 @@ jobs:
-             while IFS= read -r file; do
-               plan_changes "${kept[@]}" "$file"
-               if [ "$(jq '.test_files | length' "$plan")" -gt "$MAX_TEST_FILES" ]; then
+@@ -78,7 +78,7 @@ jobs:
+               if [ -n "$old" ]; then paths+=("$old"); fi
+               plan_changes "${kept[@]}" "${paths[@]}"
+               if [ "$test_files" -gt "$MAX_TEST_FILES" ]; then
 -                echo "$file" >> "$skipped"
 +                :
                else
-                 kept+=("$file")
+                 kept+=("${paths[@]}")
                fi

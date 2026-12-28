@@ -1,13 +1,13 @@
 diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
-index 415c166a..fdc062c9 100644
+index 049907cd..7c952c95 100644
 --- a/.github/workflows/mutation.yml
 +++ b/.github/workflows/mutation.yml
-@@ -92,7 +92,7 @@ jobs:
-             fi
-             git diff "$base" HEAD -- "${kept[@]}" > "$changes"
-           fi
--          node_modules/.bin/fallow mutation --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --setup-timeout 25m --time-budget 25m --format json --quiet > "$report" || stop_with_cause "$report"
-+          node_modules/.bin/fallow mutation --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --setup-timeout 25m --time-budget 25m --format json --quiet > "$report"
-           jq -r --arg base "$base" '
-             "## Mutation run since \($base)",
-             "",
+@@ -58,7 +58,7 @@ jobs:
+           skipped="$RUNNER_TEMP/mutation-skipped.txt"
+           : > "$skipped"
+           stop_with_cause() {
+-            jq -e -r '"::error::Mutation run: \(.message // "Fallow gave no message"). Repair: \(.help // "run the same fallow mutation command locally to see the cause")." | gsub("\n"; " ")' "$1" ||
++            jq -r '"::error::Mutation run: \(.message // "Fallow gave no message"). Repair: \(.help // "run the same fallow mutation command locally to see the cause")." | gsub("\n"; " ")' "$1" ||
+               echo "::error::Mutation run: Fallow failed and wrote no JSON report. Repair: run the same fallow mutation command locally to see the cause."
+             exit 2
+           }

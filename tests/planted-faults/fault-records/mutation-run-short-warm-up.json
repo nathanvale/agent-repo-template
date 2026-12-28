@@ -1,0 +1,7 @@
+{
+  "id": "mutation-run-short-warm-up",
+  "patch": "tests/planted-faults/patches/mutation-run-short-warm-up.patch",
+  "testFile": "tests/template/toolchain/mutation-run.test.ts",
+  "title": "the warm-up gets far more than Fallow's 2 minutes",
+  "source": "9042e0b7 fix(ci): name a silent Fallow failure and give the Mutation run's mutants their own time"
+}

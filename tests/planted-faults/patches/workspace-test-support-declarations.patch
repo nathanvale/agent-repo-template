@@ -1,11 +1,11 @@
 diff --git a/generated-repository/overlay/public-surface.json b/generated-repository/overlay/public-surface.json
 --- a/generated-repository/overlay/public-surface.json
 +++ b/generated-repository/overlay/public-surface.json
-@@ -88,7 +88,6 @@
-     "packages/test-support/src/test-run.ts#TestRunEnvironment",
-     "packages/test-support/src/test-run.ts#TestRunOptions",
-     "packages/test-support/src/test-run.ts#TestRunResult",
--    "packages/test-support/src/test-run.ts#failureWaitVariable",
-     "packages/test-support/src/test-run.ts#faultResultStoreVariable",
-     "packages/test-support/src/test-run.ts#hostedCheckReportArgs",
-     "packages/test-support/src/test-run.ts#hostedCheckTestResultsFolder",
+@@ -96,7 +96,6 @@
+     "packages/test-support/src/test-run.ts#leftoverFolders",
+     "packages/test-support/src/test-run.ts#runTests",
+     "packages/test-support/src/test-run.ts#stopProcess",
+-    "packages/test-support/src/test-run.ts#teardownMark",
+     "packages/test-support/src/test-run.ts#testRunFolderVariable",
+     "packages/test-support/src/test-run.ts#testRunProcessMark",
+     "packages/test-support/src/test-run.ts#testRunProcessVariable"

@@ -199,7 +199,11 @@ test(
     const { value, milliseconds } = await whileGitHangs(folder(), () =>
       timed(() => thrownBy(() => git(root, "status"))),
     );
-    expect([4_000, 15_000]).toContain(gitMilliseconds);
+    expect(gitMilliseconds).toBe(
+      process.platform === "darwin" && process.env.CI === "true"
+        ? 15_000
+        : 4_000,
+    );
     expect(milliseconds).toBeGreaterThanOrEqual(gitMilliseconds - 100);
     expect(milliseconds).toBeLessThan(gitMilliseconds + 1_500);
     expect(value).toBe(`git status did not exit within ${gitMilliseconds} ms.`);

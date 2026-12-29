@@ -456,10 +456,7 @@ export async function runTests(
       `bun test did not load packages/test-support/src/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["@repo/test-support/preload"] under [test] in the package's bunfig.toml.`,
     );
   problems.push(
-    ...leftoverProblems(
-      leftoversOf(options, before, runFolder),
-      options,
-    ),
+    ...leftoverProblems(leftoversOf(options, before, runFolder), options),
   );
   for (const problem of problems) options.report(problem);
   return testRunResult(code, child.signalCode, problems.length);

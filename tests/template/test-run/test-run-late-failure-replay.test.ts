@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { lateFailureWaitOffVariable } from "../../../scripts/test-run.ts";
+import { failureWaitVariable } from "../../../scripts/test-run.ts";
 import { ownedFolders } from "../../support/fixture-files.ts";
 import {
   processWatchdog,
@@ -26,7 +26,7 @@ test("schedules a late timer throw", () => {
 
 const variableHidden = `import { expect, test } from "bun:test";
 test("does not see the replay variable", () => {
-  expect(process.env.${lateFailureWaitOffVariable}).toBeUndefined();
+  expect(process.env.${failureWaitVariable}).toBeUndefined();
 });
 `;
 
@@ -41,7 +41,7 @@ async function runWith(
   const shown = typeof value === "function" ? value(root) : value;
   return await spawnBounded([process.execPath, "scripts/test-run.ts"], {
     cwd: root,
-    env: outsideTestRun(temp, { [lateFailureWaitOffVariable]: shown }),
+    env: outsideTestRun(temp, { [failureWaitVariable]: shown }),
   });
 }
 

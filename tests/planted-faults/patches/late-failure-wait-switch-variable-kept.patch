@@ -3,9 +3,9 @@ diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
 +++ b/tests/support/test-run-folder.ts
 @@ -116,7 +116,6 @@
  const lateFailureWaitOn = !replayTurnedWaitOff(
-   process.env[lateFailureWaitOffVariable],
+   process.env[failureWaitVariable],
  );
--delete process.env[lateFailureWaitOffVariable];
+-delete process.env[failureWaitVariable];
  
  async function guardLateFailures(): Promise<void> {
    if (!lateFailureWaitOn) return;

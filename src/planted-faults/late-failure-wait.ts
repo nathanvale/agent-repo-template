@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { writeRootedFile } from "agent-cli-kernel/rooted-file";
-import { lateFailureWaitOffVariable } from "../../scripts/test-run.ts";
+import { failureWaitVariable } from "../../scripts/test-run.ts";
 import { hunksOf } from "./patch.ts";
 
 const preloadFiles: readonly string[] = [
@@ -35,7 +35,7 @@ export function lateFailureWaitSwitch(folder: string): LateFailureWaitSwitch {
       `Fault replay could not write its late failure wait switch file in ${folder} (${written.kind}).`,
     );
   return {
-    overrides: { [lateFailureWaitOffVariable]: `${token}:${leasePath}` },
+    overrides: { [failureWaitVariable]: `${token}:${leasePath}` },
     release: () => {
       rmSync(leasePath, { force: true });
     },
@@ -58,4 +58,4 @@ export function patchChangesLateFailureWait(patch: string): boolean {
   });
 }
 
-export { lateFailureWaitOffVariable };
+export { failureWaitVariable };

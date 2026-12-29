@@ -1,0 +1,7 @@
+{
+  "id": "workspace-name-new-word",
+  "patch": "tests/planted-faults/patches/workspace-name-new-word.patch",
+  "testFile": "tests/template/bootstrap/generated-names-base.test.ts",
+  "title": "a Workspace repository from an earlier revision accepts every name the template ships",
+  "source": "a new template name that an earlier Workspace repository refuses"
+}

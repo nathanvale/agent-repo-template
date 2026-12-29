@@ -11,6 +11,13 @@ it. Each patch yields a Verdict, except a remembered fault (see Fault result
 store), which reports the earlier KILLED Verdict of its Fault key and is not
 replayed. `--fresh` replays every selected fault; the nightly runs that way.
 
+**Replay shard**:
+One part of every Planted fault, named `<index>/<count>` with `--shard`. The
+faults are dealt out in turn, so the parts 1/N to N/N hold each fault exactly
+once. The nightly replays each part in its own job and passes only when every
+part passed in the same attempt.
+_Avoid_: batch, chunk (for a replay shard)
+
 **Touched fault**:
 A Planted fault whose Fault record, patch or test file changed since the
 branch left its base (`origin/main` unless named), or whose patch names or is

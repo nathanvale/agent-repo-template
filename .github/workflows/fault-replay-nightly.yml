@@ -7,7 +7,10 @@ name: Fault replay nightly
 # whose commit already passed this replay in the same week replays nothing: the
 # faults, the tests and the pinned tools are the same. Only that commit's newest
 # result counts, so a later replay that fails or ends early withdraws a pass. A new week, a new commit, a
-# dispatched run or a rerun by hand replays everything.
+# dispatched run or a rerun of all jobs by hand replays everything. The replay is
+# split into shards that together hold every fault once, because one job cannot
+# finish them all in its time limit; the last job passes only when every shard
+# passed in this same attempt.
 on:
   schedule:
     # 15:37 UTC: 02:37 in Melbourne during daylight saving (AEDT, UTC+11,
@@ -20,12 +23,15 @@ permissions:
   contents: read
 
 jobs:
-  fault-replay-nightly:
+  earlier-result:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      KERNEL_REPOSITORY: ${{ github.workspace }}/../agent-cli-kernel
+    timeout-minutes: 10
+    outputs:
+      attempt: ${{ github.run_attempt }}
+      commit: ${{ steps.commit.outputs.commit }}
+      results: ${{ steps.commit.outputs.results }}
+      passed: ${{ endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,6 +41,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/fault-replay-result"
           git rev-parse HEAD > "$RUNNER_TEMP/fault-replay-result/commit"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "results=fault-replay-result-$(date -u +%G-%V)-$(git rev-parse HEAD)-" >> "$GITHUB_OUTPUT"
       - name: Look for the newest result on this commit this week
         id: earlier
@@ -51,8 +58,22 @@ jobs:
         with:
           path: ${{ runner.temp }}/fault-replay-result
           key: ${{ steps.commit.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-started
+  fault-replay-shard:
+    needs: earlier-result
+    if: needs.earlier-result.outputs.passed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      KERNEL_REPOSITORY: ${{ github.workspace }}/../agent-cli-kernel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - id: mise-install
-        if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
         uses: jdx/mise-action@v5
         with:
           version: "2026.12.4"
@@ -63,14 +84,33 @@ jobs:
           echo "D15: mise setup failed. Check the mise-install step output above; if mise.lock is out of date, run: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2
           exit 1
       - run: bun install --frozen-lockfile
-        if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
       - uses: ./.github/actions/kernel-sibling
-        if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
-      - run: bun run fault-replay --fresh
-        if: ${{ !endsWith(steps.earlier.outputs.cache-matched-key, '-success') }}
+      - run: bun run fault-replay --fresh --shard ${{ matrix.shard }}/4
+  fault-replay-nightly:
+    needs: [earlier-result, fault-replay-shard]
+    if: always() && needs.earlier-result.outputs.results != '' && needs.earlier-result.outputs.passed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Pass only when every shard passed in this attempt
+        env:
+          COMMIT: ${{ needs.earlier-result.outputs.commit }}
+          SHARDS: ${{ needs.fault-replay-shard.result }}
+          STARTED_ATTEMPT: ${{ needs.earlier-result.outputs.attempt }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/fault-replay-result"
+          echo "$COMMIT" > "$RUNNER_TEMP/fault-replay-result/commit"
+          if [ "$STARTED_ATTEMPT" != "$GITHUB_RUN_ATTEMPT" ]; then
+            echo "::error::Fault replay nightly: only some jobs were rerun, so shards from attempt ${STARTED_ATTEMPT} would count as passed now. Repair: choose Re-run all jobs."
+            exit 1
+          fi
+          if [ "$SHARDS" != "success" ]; then
+            echo "::error::Fault replay nightly: the shards ended as '${SHARDS}', so not every planted fault was KILLED. Repair: open each fault-replay-shard job that is not green and follow its Repair lines, then choose Re-run all jobs."
+            exit 1
+          fi
       - name: Record this replay's result, so a later failure withdraws an earlier pass
-        if: always() && steps.commit.outputs.results != '' && !endsWith(steps.earlier.outputs.cache-matched-key, '-success')
+        if: always()
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/fault-replay-result
-          key: ${{ steps.commit.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-${{ job.status }}
+          key: ${{ needs.earlier-result.outputs.results }}${{ github.run_id }}-${{ github.run_attempt }}-${{ job.status }}

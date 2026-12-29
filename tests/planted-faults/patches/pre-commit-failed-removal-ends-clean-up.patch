@@ -1,0 +1,12 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -83,7 +83,7 @@
+   fi
+   # A removal that fails says so itself, and must not stop the next one.
+   [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index" || true
+-  [ -z "$fallow_folder" ] || rm -rf -- "$fallow_folder" || true
++  [ -z "$fallow_folder" ] || rm -rf -- "$fallow_folder"
+   [ -z "$scratch" ] || rm -rf -- "$scratch" || true
+ }
+ trap clean_up EXIT

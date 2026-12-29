@@ -1,0 +1,12 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -106,7 +106,7 @@
+   fi
+   # A removal that fails says so itself, and must not stop the next one.
+   [ -z "$unformatted_index" ] || rm -f -- "$unformatted_index" || true
+-  [ -z "$fallow_folder" ] || rm -rf -- "$fallow_folder" || true
++  [ -z "$fallow_folder" ] || rm -rf -- "$fallow_folder"
+   [ -z "$scratch" ] || rm -rf -- "$scratch" || true
+ }
+ trap clean_up EXIT

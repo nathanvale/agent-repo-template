@@ -323,6 +323,20 @@ async function gateStagedTree(
     say(noCommitNotice);
     return { stdout: "", stderr: "", code: 0 };
   }
+  const restoreSignals = holdSignals();
+  try {
+    return await auditStagedTree(root, say, env, override);
+  } finally {
+    restoreSignals();
+  }
+}
+
+async function auditStagedTree(
+  root: string,
+  say: Written,
+  env: Env,
+  override: Readonly<Record<string, string>>,
+): Promise<Finished> {
   const staged = stagedTree(root, env, override);
   const headPlan = planGate(root, "HEAD", env);
   if (headPlan.notice !== null) {
@@ -344,12 +358,7 @@ async function gateStagedTree(
   const commit = stagedCommit(root, staged);
   const audit = planGate(root, commit, env);
   const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
-  const restoreSignals = holdSignals();
-  try {
-    return await auditStagedCommit(root, commit, audit.base, allowed, env);
-  } finally {
-    restoreSignals();
-  }
+  return await auditStagedCommit(root, commit, audit.base, allowed, env);
 }
 
 type Allowance = {

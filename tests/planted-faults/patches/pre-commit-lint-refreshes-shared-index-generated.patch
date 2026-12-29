@@ -1,0 +1,12 @@
+diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
+--- a/generated-repository/settings/.githooks/pre-commit
++++ b/generated-repository/settings/.githooks/pre-commit
+@@ -201,7 +201,7 @@
+ check_lint() {
+   copy_index "$scratch/lint-index"
+   eslint_args="--config eslint.config.mjs --max-warnings 0 --no-warn-ignored --suppressions-location recorded-hits/eslint-suppressions.json -f ./config/agent-lint-format.mjs"
+-  staged '*.ts' '*.mts' '*.cts' '*.mjs' | SCRATCH="$scratch" GIT_INDEX_FILE="$scratch/lint-index" xargs -0 sh -c '
++  staged '*.ts' '*.mts' '*.cts' '*.mjs' | SCRATCH="$scratch" xargs -0 sh -c '
+     for file do
+       if GIT_LITERAL_PATHSPECS=1 git diff --quiet -- "$file"; then
+         printf "%s\0" "$file" >> "$SCRATCH/whole"

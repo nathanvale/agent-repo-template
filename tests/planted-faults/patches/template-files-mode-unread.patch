@@ -1,7 +1,7 @@
 diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
 --- a/generated-repository/scripts/template-files.ts
 +++ b/generated-repository/scripts/template-files.ts
-@@ -188,7 +188,7 @@
+@@ -199,7 +199,7 @@
      .update(`blob ${read.bytes.byteLength}\0`)
      .update(read.bytes)
      .digest("hex");

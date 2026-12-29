@@ -1,7 +1,7 @@
 diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
 --- a/generated-repository/scripts/template-files.ts
 +++ b/generated-repository/scripts/template-files.ts
-@@ -232,7 +232,6 @@
+@@ -253,7 +253,6 @@
    root: string,
    rerun: string,
  ): ReadonlyMap<string, string> {

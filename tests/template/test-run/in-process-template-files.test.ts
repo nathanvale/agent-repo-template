@@ -16,6 +16,8 @@ const folder = ownedFolders();
 const tool = "export const tool = () => 1;\n";
 const testRun = "export const run = () => 1;\nexport const stop = () => 2;\n";
 const helper = "export const hold = () => 1;\n";
+const onePackagePin = "export const pin = () => 1;\n";
+const workspacePin = "export const pin = () => 2;\n";
 const untested = "export const index = () => 1;\n";
 
 const shipped: Readonly<Record<string, string>> = {
@@ -39,7 +41,10 @@ function templateSource(): {
   const root = folder("template-source-");
   initRepository(root);
   commitIn(root, "template", {
+    "generated-repository/scripts/template-files.ts": helper,
     "generated-repository/scripts/tool.ts": tool,
+    "generated-repository/scripts/pointer-skill-pin.ts": onePackagePin,
+    "generated-repository/overlay/pointer-skill-pin.ts": workspacePin,
     "generated-repository/overlay/packages/test-support/src/test-run.ts":
       testRun,
     "generated-repository/overlay/packages/test-support/src/index.ts": untested,
@@ -64,6 +69,7 @@ function upgraded(input: {
   readonly owned?: Readonly<Record<string, string>>;
   readonly working?: Readonly<Record<string, string>>;
   readonly coverage?: string;
+  readonly layout?: { readonly kind: "workspace" };
 }): { readonly root: string; readonly base: string } {
   const root = folder("template-upgraded-");
   initRepository(root);
@@ -80,7 +86,7 @@ function upgraded(input: {
   commitIn(root, "template upgrade", {
     ...owned,
     "public-surface.json": surfaceOf(owned),
-    ".template.json": `${JSON.stringify({ templateRevision: input.revision })}\n`,
+    ".template.json": `${JSON.stringify({ templateRevision: input.revision, layout: input.layout })}\n`,
     ...input.working,
   });
   write(
@@ -181,6 +187,47 @@ describe("template-owned files a repository's own tests do not run", () => {
     },
   );
 
+  test.each([
+    ["Workspace", { kind: "workspace" }, workspacePin, onePackagePin],
+    ["one-package", undefined, onePackagePin, workspacePin],
+  ] as const)(
+    "a %s repository passes with its own layout's copy and is refused with the other layout's",
+    (_name, layout, own, other) => {
+      const template = templateSource();
+      const { revision } = template;
+      const holding = (pin: string) =>
+        check(
+          upgraded({
+            revision,
+            ...(layout === undefined ? {} : { layout }),
+            owned: { "scripts/pointer-skill-pin.ts": pin },
+          }),
+          template.root,
+        );
+      expect(holding(own)).toEqual({ code: 0, refusals: [] });
+      const refused = holding(other);
+      expect(refused.code, refused.refusals.join("\n")).toBe(1);
+      expect(refused.refusals[0]).toContain(notTheTemplates);
+    },
+  );
+
+  test("a templateRevision from before the template judged its helpers is refused", () => {
+    const template = templateSource();
+    git(
+      template.root,
+      "rm",
+      "--quiet",
+      "generated-repository/scripts/template-files.ts",
+    );
+    git(template.root, "commit", "--quiet", "-m", "without the check");
+    const result = check(
+      upgraded({ revision: git(template.root, "rev-parse", "HEAD") }),
+      template.root,
+    );
+    expect(result.code, result.refusals.join("\n")).toBe(1);
+    expect(result.refusals[0]).toContain("that holds this check");
+  });
+
   test("the template's file under another recorded hash is refused", () => {
     const template = templateSource();
     const repository = upgraded({
@@ -233,7 +280,7 @@ describe("template-owned files a repository's own tests do not run", () => {
     const result = check(repository, template.root);
     expect(result.code, result.refusals.join("\n")).toBe(1);
     expect(result.refusals[0]).toContain(
-      "is not a commit on the template's main",
+      "is not a commit on the template's main that holds this check",
     );
   });
 

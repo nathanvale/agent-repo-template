@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -295,7 +295,7 @@
+       request.source ?? templateRepository,
+       request.env,
+     );
+-    if (entries?.has(ownTemplatePath) !== true)
++    if (entries === undefined)
+       return { paths: new Set(), note: unknownRevisionNote };
+     return {
+       note: changedNote,

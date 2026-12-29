@@ -1,0 +1,7 @@
+{
+  "id": "template-files-layout-unread",
+  "patch": "tests/planted-faults/patches/template-files-layout-unread.patch",
+  "testFile": "tests/template/test-run/in-process-template-files.test.ts",
+  "title": "repository passes with its own layout's copy and is refused with the other layout's$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

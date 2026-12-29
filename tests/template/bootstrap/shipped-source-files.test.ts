@@ -27,7 +27,7 @@ test.each([
   ["Workspace", ["--front-door-package", "packages/demo"], runByTheRepository],
 ] as const)(
   "the template judges every source file a %s repository's in-process check can leave to it",
-  async (_layout, options, judgedThere) => {
+  async (layout, options, judgedThere) => {
     const destination = join(temporaryRoot(), "repo");
     requireSuccess(
       await invoke(
@@ -53,11 +53,12 @@ test.each([
     expect(
       sources.filter(
         (path) =>
-          !isTemplateSource(
+          !isTemplateSource({
             path,
-            readFileSync(join(destination, path), "utf8"),
+            content: readFileSync(join(destination, path), "utf8"),
+            workspace: layout === "Workspace",
             templateFiles,
-          ),
+          }),
       ),
       "Repair: put each file above under a scope root of docs/in-process-functions.md, or name it in generated-repository/scripts/template-files.ts beside a test that runs it or holds it to a judged file. If the template ships it from a new folder, add that folder to shippedFrom there.",
     ).toEqual([...judgedThere]);

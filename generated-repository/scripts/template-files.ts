@@ -31,6 +31,10 @@ const comparedCopies: ReadonlySet<string> = new Set([
   "generated-repository/overlay/pointer-skill-pin.ts",
 ]);
 
+// Interface: a template commit without this file did not judge its helpers yet,
+// so it cannot answer for them.
+const ownTemplatePath = "generated-repository/scripts/template-files.ts";
+
 const isShippedHelperPath = (path: string): boolean => shippedHelpers.has(path);
 
 const isTemplateSourcePath = (path: string): boolean =>
@@ -43,10 +47,12 @@ const supportPackage = "packages/test-support/src/";
 const checksPackage = "packages/repository-checks/src/";
 const shippedScripts = ["generated-repository/scripts/", "scripts/"] as const;
 
-// Interface: where the template keeps the files it ships into each folder. In
-// one row the first folder that holds the file is the one it ships from. Two
-// rows for scripts/, because a Workspace has its own copy of some of them.
-const shippedFrom: readonly (readonly [string, readonly string[]])[] = [
+// Interface: where the template keeps the files it ships into each folder. The
+// first prefix that fits a path decides, and the first folder that holds the
+// file is the one it ships from. A Workspace has its own copy of some scripts.
+const shippedFrom = (
+  workspace: boolean,
+): readonly (readonly [string, readonly string[]])[] => [
   [
     supportPackage,
     [`${overlay}${supportPackage}`, "tests/support/", ...shippedScripts],
@@ -54,8 +60,10 @@ const shippedFrom: readonly (readonly [string, readonly string[]])[] = [
   [checksPackage, [`${overlay}${checksPackage}`, ...shippedScripts]],
   ["scripts/commit-labels/", ["src/commits/"]],
   ["scripts/repository-settings/", ["src/repository-settings/"]],
-  ["scripts/", [overlay]],
-  ["scripts/", [...shippedScripts, "src/shared/"]],
+  [
+    "scripts/",
+    [...(workspace ? [overlay] : []), ...shippedScripts, "src/shared/"],
+  ],
   ["config/", ["config/"]],
 ];
 
@@ -66,21 +74,24 @@ const shippedNames: ReadonlyMap<string, string> = new Map([
   ],
 ]);
 
-// Interface: true when the template ships this content to this path and its own
-// check judges that same content.
-export function isTemplateSource(
-  path: string,
-  content: string,
-  templateFiles: ReadonlyMap<string, string>,
-): boolean {
-  const name = shippedNames.get(path) ?? path;
-  const shipsIt = shippedFrom.some(([prefix, folders]) => {
-    if (!name.startsWith(prefix)) return false;
-    const source = folders
-      .map((folder) => `${folder}${name.slice(prefix.length)}`)
-      .find((candidate) => templateFiles.has(candidate));
-    return source !== undefined && templateFiles.get(source) === content;
-  });
+export function isTemplateSource(input: {
+  readonly path: string;
+  readonly content: string;
+  readonly workspace: boolean;
+  readonly templateFiles: ReadonlyMap<string, string>;
+}): boolean {
+  // Interface: true when the template ships this content to this path, in a
+  // repository of this layout, and its own check judges that same content.
+  const { content, templateFiles } = input;
+  const name = shippedNames.get(input.path) ?? input.path;
+  const [prefix, folders] =
+    shippedFrom(input.workspace).find(([start]) => name.startsWith(start)) ??
+    [];
+  if (prefix === undefined || folders === undefined) return false;
+  const source = folders
+    .map((folder) => `${folder}${name.slice(prefix.length)}`)
+    .find((candidate) => templateFiles.has(candidate));
+  const shipsIt = source !== undefined && templateFiles.get(source) === content;
   return (
     shipsIt &&
     [...templateFiles].some(
@@ -195,7 +206,7 @@ const changedNote =
   "It is template-owned, but it is not the file the template ships to this path at this repository's templateRevision, or the template's own check does not judge it, so it is judged here: take the template's copy with the next Template upgrade, or test it here.";
 
 const unknownRevisionNote =
-  "It is template-owned, but templateRevision in .template.json is not a commit on the template's main, so it is judged here: take a Template upgrade to a commit that is on the template's main.";
+  "It is template-owned, but templateRevision in .template.json is not a commit on the template's main that holds this check, so it is judged here: take a Template upgrade to a newer commit on the template's main.";
 
 const unreadNote = (cause: string): TemplateSourceFiles => ({
   paths: new Set(),
@@ -216,16 +227,26 @@ export const inScopeOf =
     isInProcessScopePath(path) ||
     (isShippedHelperPath(path) && !isGenerated(root));
 
-function templateRevision(root: string, rerun: string): string | undefined {
+function templateStamp(
+  root: string,
+  rerun: string,
+): { readonly revision: string; readonly workspace: boolean } | undefined {
   const read = readRootFile(root, ".template.json", rerun);
   const decoded = read === undefined ? undefined : decodeStrict(read.bytes);
   const parsed =
     decoded?.kind === "ok" ? parseJsonObject(decoded.text) : undefined;
-  const revision: unknown =
-    parsed?.ok === true
-      ? Reflect.get(parsed.value, "templateRevision")
-      : undefined;
-  return typeof revision === "string" ? revision : undefined;
+  if (parsed?.ok !== true) return undefined;
+  const revision: unknown = Reflect.get(parsed.value, "templateRevision");
+  if (typeof revision !== "string" || !/^[0-9a-f]{40}$/.test(revision))
+    return undefined;
+  const layout: unknown = Reflect.get(parsed.value, "layout");
+  return {
+    revision,
+    workspace:
+      typeof layout === "object" &&
+      layout !== null &&
+      Reflect.get(layout, "kind") === "workspace",
+  };
 }
 
 export function templateOwnedPaths(
@@ -265,22 +286,29 @@ export function templateSourceFiles(
       files.set(path, entry);
   }
   if (files.size === 0) return { paths: new Set(), note: changedNote };
-  const revision = templateRevision(request.root, request.rerun);
-  if (revision === undefined || !/^[0-9a-f]{40}$/.test(revision))
+  const stamp = templateStamp(request.root, request.rerun);
+  if (stamp === undefined)
     return { paths: new Set(), note: unknownRevisionNote };
   try {
     const entries = templateEntries(
-      revision,
+      stamp.revision,
       request.source ?? templateRepository,
       request.env,
     );
-    if (entries === undefined)
+    if (entries?.has(ownTemplatePath) !== true)
       return { paths: new Set(), note: unknownRevisionNote };
     return {
       note: changedNote,
       paths: new Set(
         [...files].flatMap(([path, entry]) =>
-          isTemplateSource(path, entry, entries) ? [path] : [],
+          isTemplateSource({
+            path,
+            content: entry,
+            workspace: stamp.workspace,
+            templateFiles: entries,
+          })
+            ? [path]
+            : [],
         ),
       ),
     };

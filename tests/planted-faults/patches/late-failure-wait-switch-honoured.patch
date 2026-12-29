@@ -2,7 +2,7 @@ diff --git a/tests/support/test-run-folder.ts b/tests/support/test-run-folder.ts
 --- a/tests/support/test-run-folder.ts
 +++ b/tests/support/test-run-folder.ts
 @@ -119,7 +119,6 @@
- delete process.env[lateFailureWaitOffVariable];
+ delete process.env[failureWaitVariable];
  
  async function guardLateFailures(): Promise<void> {
 -  if (!lateFailureWaitOn) return;

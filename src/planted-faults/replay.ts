@@ -16,7 +16,7 @@ import {
 import { commitWorkingTreeInScratchIndex, sourceAt } from "./git.ts";
 import {
   lateFailureWaitSwitch,
-  lateFailureWaitOffVariable,
+  failureWaitVariable,
 } from "./late-failure-wait.ts";
 import { patchTextAt, place, sourceIn } from "./patch.ts";
 import { type Fault, readRecordsOrThrow } from "./records.ts";
@@ -192,7 +192,7 @@ async function replay(
         await inTree(
           [process.execPath, ...testArgs(fault), ...args],
           lease === undefined
-            ? ["npm_lifecycle_event", lateFailureWaitOffVariable]
+            ? ["npm_lifecycle_event", failureWaitVariable]
             : ["npm_lifecycle_event"],
           lease?.overrides,
         ),

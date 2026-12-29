@@ -1,0 +1,11 @@
+diff --git a/generated-repository/overlay/packages/test-support/src/test-run.ts b/generated-repository/overlay/packages/test-support/src/test-run.ts
+--- a/generated-repository/overlay/packages/test-support/src/test-run.ts
++++ b/generated-repository/overlay/packages/test-support/src/test-run.ts
+@@ -26,6 +26,7 @@
+ export const testRunProcessVariable = "TEST_RUN_PID";
+ export const faultResultStoreVariable = "FAULT_RESULT_STORE";
+ export const failureWaitVariable = "FAULT_REPLAY_LATE_FAILURE_WAIT_OFF";
++export const lateFailureOffVariable = failureWaitVariable;
+ export const teardownMark = ".test-run-teardown";
+ export const testRunProcessMark = ".test-run-process";
+ const bareTempMilliseconds = 10_000;

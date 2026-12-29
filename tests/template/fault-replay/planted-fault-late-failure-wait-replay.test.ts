@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
-import { lateFailureWaitOffVariable } from "../../../scripts/test-run.ts";
+import { failureWaitVariable } from "../../../scripts/test-run.ts";
 import {
   createPlantedFaultFixture,
   type Planted,
@@ -16,7 +16,7 @@ import { expect, test } from "bun:test";
 import { limit } from "../src/limit.ts";
 
 test("L.refuses NaN", () => {
-  const raw = process.env.${lateFailureWaitOffVariable};
+  const raw = process.env.${failureWaitVariable};
   const [token = "", path = ""] = (raw ?? "").split(":");
   const live = existsSync(path) && readFileSync(path, "utf8") === token;
   appendFileSync(${JSON.stringify(seen)}, (raw ?? "<unset>") + "|" + live + "\\n");
@@ -55,8 +55,8 @@ test("fault replay hands each test run a live lease that turns the late failure 
 
 test("fault replay keeps the late failure wait on for a keepLateFailureWait fault, even with the variable already set around it", async () => {
   const subject = seeingFault();
-  const before = process.env[lateFailureWaitOffVariable];
-  process.env[lateFailureWaitOffVariable] =
+  const before = process.env[failureWaitVariable];
+  process.env[failureWaitVariable] =
     "0123456789abcdef0123456789abcdef:/made/up.lease";
   try {
     const run = await isolated(() =>
@@ -67,8 +67,8 @@ test("fault replay keeps the late failure wait on for a keepLateFailureWait faul
     );
     expect(run.result.kind).toBe("KILLED");
   } finally {
-    if (before === undefined) delete process.env[lateFailureWaitOffVariable];
-    else process.env[lateFailureWaitOffVariable] = before;
+    if (before === undefined) delete process.env[failureWaitVariable];
+    else process.env[failureWaitVariable] = before;
   }
   expect(seenLines(subject.seen)).toEqual(["<unset>|false", "<unset>|false"]);
 }, 60_000);

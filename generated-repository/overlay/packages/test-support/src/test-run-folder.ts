@@ -7,7 +7,7 @@ import { holdTestOutput } from "./quiet-passing-tests.ts";
 import {
   faultResultStoreVariable,
   insideFolder,
-  lateFailureWaitOffVariable,
+  failureWaitVariable,
   stopProcess,
   teardownMark,
   testRunFolderVariable,
@@ -113,9 +113,9 @@ function replayTurnedWaitOff(raw: string | undefined): boolean {
 }
 
 const lateFailureWaitOn = !replayTurnedWaitOff(
-  process.env[lateFailureWaitOffVariable],
+  process.env[failureWaitVariable],
 );
-delete process.env[lateFailureWaitOffVariable];
+delete process.env[failureWaitVariable];
 
 async function guardLateFailures(): Promise<void> {
   if (!lateFailureWaitOn) return;

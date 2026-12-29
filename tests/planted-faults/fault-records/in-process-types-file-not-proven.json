@@ -1,0 +1,7 @@
+{
+  "id": "in-process-types-file-not-proven",
+  "patch": "tests/planted-faults/patches/in-process-types-file-not-proven.patch",
+  "testFile": "tests/template/test-run/in-process-files-without-code.test.ts",
+  "title": "a types file with a constant is refused as absent",
+  "source": "chat-kit types files and stories refused by check:in-process-functions"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "in-process-types-file-runs-macro",
+  "patch": "tests/planted-faults/patches/in-process-types-file-runs-macro.patch",
+  "testFile": "tests/template/test-run/in-process-files-without-code.test.ts",
+  "title": "a macro it names is not run while the file is judged",
+  "source": "chat-kit types files and stories refused by check:in-process-functions"
+}

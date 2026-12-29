@@ -83,6 +83,9 @@ describe("lcov and recorded-list trust-boundary parsing", () => {
     expect(isInProcessScopePath("tests/a.test.ts")).toBe(false);
     expect(isInProcessScopePath("src/a.d.ts")).toBe(false);
     expect(isInProcessScopePath("docs/readme.md")).toBe(false);
+    expect(isInProcessScopePath("packages/a/src/b.stories.tsx")).toBe(false);
+    expect(isInProcessScopePath("packages/a/src/b.stories.ts")).toBe(false);
+    expect(isInProcessScopePath("packages/a/src/b-stories.ts")).toBe(true);
   });
 
   test("parseRecordedInProcessFunctions and inProcessFunctionsRecordedList validate shapes", () => {

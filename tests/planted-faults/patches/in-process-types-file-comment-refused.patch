@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/in-process-source-files.ts b/generated-repository/scripts/in-process-source-files.ts
+--- a/generated-repository/scripts/in-process-source-files.ts
++++ b/generated-repository/scripts/in-process-source-files.ts
+@@ -69,7 +69,7 @@
+     compilerOptions: {
+       module: ts.ModuleKind.ESNext,
+       moduleDetection: ts.ModuleDetectionKind.Force,
+-      removeComments: true,
++      removeComments: false,
+       target: ts.ScriptTarget.ESNext,
+       verbatimModuleSyntax: true,
+     },

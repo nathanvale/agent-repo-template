@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/in-process-source-files.ts b/generated-repository/scripts/in-process-source-files.ts
+--- a/generated-repository/scripts/in-process-source-files.ts
++++ b/generated-repository/scripts/in-process-source-files.ts
+@@ -45,7 +45,7 @@
+ 
+ function transpiler(path: string): Bun.Transpiler {
+   // Platform: Bun 1.4.5 supports macro:false; bun-types 1.4.5 omits the boolean overload.
+-  const macroControl: Record<string, boolean> = { macro: false };
++  const macroControl: Record<string, boolean> = { macro: true };
+   return new Bun.Transpiler({
+     loader: /[jt]sx$/.test(extname(path)) ? "tsx" : "ts",
+     // Platform: with this on, Bun also drops bare values and calls marked pure.

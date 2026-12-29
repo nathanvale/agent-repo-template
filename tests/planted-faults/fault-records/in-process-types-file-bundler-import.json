@@ -1,0 +1,7 @@
+{
+  "id": "in-process-types-file-bundler-import",
+  "patch": "tests/planted-faults/patches/in-process-types-file-bundler-import.patch",
+  "testFile": "tests/template/test-run/in-process-files-without-code.test.ts",
+  "title": "a types file with an import whose names are all marked type is refused as absent",
+  "source": "chat-kit types files and stories refused by check:in-process-functions"
+}

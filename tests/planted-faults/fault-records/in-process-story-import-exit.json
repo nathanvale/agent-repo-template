@@ -1,0 +1,7 @@
+{
+  "id": "in-process-story-import-exit",
+  "patch": "tests/planted-faults/patches/in-process-story-import-exit.patch",
+  "testFile": "tests/template/test-run/in-process-files-without-code.test.ts",
+  "title": "is refused when only a file outside the scope imports it, tracked or new, with a report present",
+  "source": "chat-kit types files and stories refused by check:in-process-functions"
+}

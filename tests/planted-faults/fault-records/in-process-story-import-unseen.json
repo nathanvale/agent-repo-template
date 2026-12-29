@@ -1,0 +1,7 @@
+{
+  "id": "in-process-story-import-unseen",
+  "patch": "tests/planted-faults/patches/in-process-story-import-unseen.patch",
+  "testFile": "tests/template/test-run/in-process-files-without-code.test.ts",
+  "title": "is refused when product code reaches it through a static import",
+  "source": "chat-kit types files and stories refused by check:in-process-functions"
+}

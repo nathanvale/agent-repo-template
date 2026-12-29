@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isInProcessScopePath } from "../../../generated-repository/scripts/in-process-functions-report.ts";
-import { isTemplateSourcePath } from "../../../generated-repository/scripts/template-files.ts";
+import { isTemplateSource } from "../../../generated-repository/scripts/template-files.ts";
 import {
   bootstrapCliFixture,
   invoke,
@@ -26,7 +26,7 @@ test.each([
   ["one-package", [], []],
   ["Workspace", ["--front-door-package", "packages/demo"], runByTheRepository],
 ] as const)(
-  "the template tests every source file a %s repository's in-process check can leave to it",
+  "the template judges every source file a %s repository's in-process check can leave to it",
   async (_layout, options, judgedThere) => {
     const destination = join(temporaryRoot(), "repo");
     requireSuccess(
@@ -40,11 +40,11 @@ test.each([
       ),
       "bootstrap",
     );
-    const tested = new Set(
+    const templateFiles = new Map(
       git(ROOT, "ls-files", "--cached", "--others", "--exclude-standard")
         .split("\n")
-        .filter(isTemplateSourcePath)
-        .map((path) => readFileSync(join(ROOT, path), "utf8")),
+        .filter((path) => /\.[cm]?[jt]sx?$/.test(path))
+        .map((path) => [path, readFileSync(join(ROOT, path), "utf8")]),
     );
     const sources = Object.keys(
       ownedPathsOf(jsonAt(destination, "public-surface.json")),
@@ -52,9 +52,14 @@ test.each([
     expect(sources).toContain("scripts/check-names.ts");
     expect(
       sources.filter(
-        (path) => !tested.has(readFileSync(join(destination, path), "utf8")),
+        (path) =>
+          !isTemplateSource(
+            path,
+            readFileSync(join(destination, path), "utf8"),
+            templateFiles,
+          ),
       ),
-      "Repair: put each file above under a scope root of docs/in-process-functions.md, or name it in generated-repository/scripts/template-files.ts beside a test that runs it or holds it to a tested file.",
+      "Repair: put each file above under a scope root of docs/in-process-functions.md, or name it in generated-repository/scripts/template-files.ts beside a test that runs it or holds it to a judged file. If the template ships it from a new folder, add that folder to shippedFrom there.",
     ).toEqual([...judgedThere]);
   },
   processWatchdog(1),

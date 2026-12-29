@@ -1,7 +1,7 @@
 diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
 --- a/generated-repository/scripts/template-files.ts
 +++ b/generated-repository/scripts/template-files.ts
-@@ -201,7 +201,7 @@
+@@ -261,7 +261,7 @@
      const recorded = request.owned.get(path);
      if (recorded === undefined) continue;
      const entry = workingFile(request.root, path, request.rerun);

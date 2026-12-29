@@ -106,7 +106,7 @@ function check(
   return { code, refusals: chunks.join("").split("\n").filter(Boolean) };
 }
 
-const notTheTemplates = "it is not the file the template tests";
+const notTheTemplates = "it is not the file the template ships to this path";
 
 describe("template-owned files a repository's own tests do not run", () => {
   test("a first Template upgrade with an empty recorded list passes when the template tests each file", () => {
@@ -163,6 +163,24 @@ describe("template-owned files a repository's own tests do not run", () => {
     expect(result.refusals[0]).toContain(notTheTemplates);
   });
 
+  test.each([
+    ["scripts/tool.ts", helper],
+    ["src/other.ts", tool],
+  ])(
+    "%s holding a different template file is refused, also with its recorded hash",
+    (path, text) => {
+      const template = templateSource();
+      const result = check(
+        upgraded({ revision: template.revision, owned: { [path]: text } }),
+        template.root,
+      );
+      expect(result.code, result.refusals.join("\n")).toBe(1);
+      expect(result.refusals).toHaveLength(1);
+      expect(result.refusals[0]).toContain(`${path} is absent`);
+      expect(result.refusals[0]).toContain(notTheTemplates);
+    },
+  );
+
   test("the template's file under another recorded hash is refused", () => {
     const template = templateSource();
     const repository = upgraded({
@@ -214,7 +232,9 @@ describe("template-owned files a repository's own tests do not run", () => {
     });
     const result = check(repository, template.root);
     expect(result.code, result.refusals.join("\n")).toBe(1);
-    expect(result.refusals[0]).toContain("could not be asked");
+    expect(result.refusals[0]).toContain(
+      "is not a commit on the template's main",
+    );
   });
 
   test("when the template cannot be reached the files are judged here, and a branch with nothing to refuse never asks", () => {

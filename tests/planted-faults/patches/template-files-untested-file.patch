@@ -1,12 +1,12 @@
 diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
 --- a/generated-repository/scripts/template-files.ts
 +++ b/generated-repository/scripts/template-files.ts
-@@ -111,7 +111,7 @@
-     for (const line of gitPathList(git, ["ls-tree", "-r", revision])) {
-       const [, mode, id, path] =
-         /^(\d{6}) blob ([0-9a-f]{40})\t(.+)$/s.exec(line) ?? [];
--      if (path !== undefined && isTemplateSourcePath(path))
-+      if (path !== undefined)
-         entries.add(`${mode} ${id}`);
-     }
-     return entries;
+@@ -84,7 +84,7 @@
+   return (
+     shipsIt &&
+     [...templateFiles].some(
+-      ([other, text]) => text === content && isTemplateSourcePath(other),
++      ([other, text]) => text === content,
+     )
+   );
+ }

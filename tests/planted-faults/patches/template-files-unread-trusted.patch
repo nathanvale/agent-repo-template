@@ -1,7 +1,7 @@
 diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
 --- a/generated-repository/scripts/template-files.ts
 +++ b/generated-repository/scripts/template-files.ts
-@@ -223,6 +223,6 @@
+@@ -285,6 +285,6 @@
        ),
      };
    } catch (error) {

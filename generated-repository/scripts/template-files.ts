@@ -33,10 +33,61 @@ const comparedCopies: ReadonlySet<string> = new Set([
 
 const isShippedHelperPath = (path: string): boolean => shippedHelpers.has(path);
 
-export const isTemplateSourcePath = (path: string): boolean =>
+const isTemplateSourcePath = (path: string): boolean =>
   isInProcessScopePath(path) ||
   shippedHelpers.has(path) ||
   comparedCopies.has(path);
+
+const overlay = "generated-repository/overlay/";
+const supportPackage = "packages/test-support/src/";
+const checksPackage = "packages/repository-checks/src/";
+const shippedScripts = ["generated-repository/scripts/", "scripts/"] as const;
+
+// Interface: where the template keeps the files it ships into each folder. In
+// one row the first folder that holds the file is the one it ships from. Two
+// rows for scripts/, because a Workspace has its own copy of some of them.
+const shippedFrom: readonly (readonly [string, readonly string[]])[] = [
+  [
+    supportPackage,
+    [`${overlay}${supportPackage}`, "tests/support/", ...shippedScripts],
+  ],
+  [checksPackage, [`${overlay}${checksPackage}`, ...shippedScripts]],
+  ["scripts/commit-labels/", ["src/commits/"]],
+  ["scripts/repository-settings/", ["src/repository-settings/"]],
+  ["scripts/", [overlay]],
+  ["scripts/", [...shippedScripts, "src/shared/"]],
+  ["config/", ["config/"]],
+];
+
+const shippedNames: ReadonlyMap<string, string> = new Map([
+  [
+    `${supportPackage}quiet-passing-tests.ts`,
+    `${supportPackage}quiet-test-output.ts`,
+  ],
+]);
+
+// Interface: true when the template ships this content to this path and its own
+// check judges that same content.
+export function isTemplateSource(
+  path: string,
+  content: string,
+  templateFiles: ReadonlyMap<string, string>,
+): boolean {
+  const name = shippedNames.get(path) ?? path;
+  const shipsIt = shippedFrom.some(([prefix, folders]) => {
+    if (!name.startsWith(prefix)) return false;
+    const source = folders
+      .map((folder) => `${folder}${name.slice(prefix.length)}`)
+      .find((candidate) => templateFiles.has(candidate));
+    return source !== undefined && templateFiles.get(source) === content;
+  });
+  return (
+    shipsIt &&
+    [...templateFiles].some(
+      ([other, text]) => text === content && isTemplateSourcePath(other),
+    )
+  );
+}
 
 export type TemplateSourceFiles = {
   readonly paths: ReadonlySet<string>;
@@ -65,6 +116,8 @@ function templateGit(
     ),
     GIT_TERMINAL_PROMPT: "0",
     GIT_NO_REPLACE_OBJECTS: "1",
+    GIT_HTTP_LOW_SPEED_LIMIT: "1",
+    GIT_HTTP_LOW_SPEED_TIME: "30",
   };
   return (...args) => {
     const run = boundedGit(folder, args, {
@@ -77,9 +130,13 @@ function templateGit(
       );
     if (run.exitCode !== 0) {
       const stderr = decodeStrict(run.stderr);
-      throw new Error(
-        `git ${args[0] ?? ""} exited ${run.exitCode}: ${stderr.kind === "ok" ? (stderr.text.trim().split("\n", 1)[0] ?? "") : "[stderr is not UTF-8]"}`,
-      );
+      const lines =
+        stderr.kind === "ok"
+          ? stderr.text.trim().split("\n")
+          : ["[stderr is not UTF-8]"];
+      const cause =
+        lines.find((line) => /^(?:fatal|error):/.test(line)) ?? lines[0] ?? "";
+      throw new Error(`git ${args[0] ?? ""} exited ${run.exitCode}: ${cause}`);
     }
     const decoded = decodeStrict(run.stdout);
     if (decoded.kind === "not-utf8") throw decoded.cause;
@@ -87,11 +144,11 @@ function templateGit(
   };
 }
 
-function testedEntries(
+function templateEntries(
   revision: string,
   source: string,
   env: Readonly<Record<string, string | undefined>>,
-): ReadonlySet<string> {
+): ReadonlyMap<string, string> | undefined {
   const folder = mkdtempSync(join(tmpdir(), "template-files-"));
   try {
     const git = templateGit(folder, env);
@@ -106,13 +163,13 @@ function testedEntries(
     );
     // Platform: GitHub also serves commits of forks and unmerged branches by
     // id, so only the template's own main proves a revision.
-    git("merge-base", "--is-ancestor", revision, templateMain);
-    const entries = new Set<string>();
+    if (!git("rev-list", templateMain).split("\n").includes(revision))
+      return undefined;
+    const entries = new Map<string, string>();
     for (const line of gitPathList(git, ["ls-tree", "-r", revision])) {
       const [, mode, id, path] =
         /^(\d{6}) blob ([0-9a-f]{40})\t(.+)$/s.exec(line) ?? [];
-      if (path !== undefined && isTemplateSourcePath(path))
-        entries.add(`${mode} ${id}`);
+      if (path !== undefined) entries.set(path, `${mode} ${id}`);
     }
     return entries;
   } finally {
@@ -135,11 +192,14 @@ function workingFile(
 }
 
 const changedNote =
-  "It is template-owned, but it is not the file the template tests at this repository's templateRevision, so it is judged here: take the template's copy with the next Template upgrade, or test it here.";
+  "It is template-owned, but it is not the file the template ships to this path at this repository's templateRevision, or the template's own check does not judge it, so it is judged here: take the template's copy with the next Template upgrade, or test it here.";
+
+const unknownRevisionNote =
+  "It is template-owned, but templateRevision in .template.json is not a commit on the template's main, so it is judged here: take a Template upgrade to a commit that is on the template's main.";
 
 const unreadNote = (cause: string): TemplateSourceFiles => ({
   paths: new Set(),
-  note: `It is template-owned, but the template could not be asked whether it tests this exact file (${cause}), so it is judged here: run this check again with network access to the template.`,
+  note: `It is template-owned, but the template could not be asked whether it ships and judges this exact file (${cause}), so it is judged here: run this check again with network access to the template.`,
 });
 
 const templateStamps: readonly string[] = [
@@ -192,7 +252,7 @@ export function templateOwnedPaths(
 
 // Interface: templateOwnedPaths holds the mode and the first 12 characters of
 // the blob id, and the repository can rewrite it. So a file counts only when
-// the template's own main also holds the same mode and full id.
+// the template's own main ships the same mode and full id to that path.
 export function templateSourceFiles(
   request: TemplateFilesRequest,
 ): TemplateSourceFiles {
@@ -207,18 +267,20 @@ export function templateSourceFiles(
   if (files.size === 0) return { paths: new Set(), note: changedNote };
   const revision = templateRevision(request.root, request.rerun);
   if (revision === undefined || !/^[0-9a-f]{40}$/.test(revision))
-    return unreadNote(".template.json has no full templateRevision commit id");
+    return { paths: new Set(), note: unknownRevisionNote };
   try {
-    const entries = testedEntries(
+    const entries = templateEntries(
       revision,
       request.source ?? templateRepository,
       request.env,
     );
+    if (entries === undefined)
+      return { paths: new Set(), note: unknownRevisionNote };
     return {
       note: changedNote,
       paths: new Set(
         [...files].flatMap(([path, entry]) =>
-          entries.has(entry) ? [path] : [],
+          isTemplateSource(path, entry, entries) ? [path] : [],
         ),
       ),
     };

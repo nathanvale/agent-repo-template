@@ -12,7 +12,7 @@ import { trialStep } from "../../../src/kernel-trial/kernel-trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
   insideFolder,
-  isMacosFolder,
+  skippedFolder,
   leftoverFolders,
   stopProcess,
   testRunFolderVariable,
@@ -324,7 +324,7 @@ test.each([
 ])(
   "an entry whose flags read %j counts as made by macOS: %p",
   (flags, made) => {
-    expect(isMacosFolder("/entry", () => flags)).toBe(made);
+    expect(skippedFolder("/entry", () => flags)).toBe(made);
   },
 );
 
@@ -333,7 +333,7 @@ test("only a folder that macOS itself keeps from being removed counts as made by
   mkdirSync(made);
   expect(
     [dirname(userInfo().homedir), process.execPath, made].map((path) =>
-      isMacosFolder(path),
+      skippedFolder(path),
     ),
   ).toEqual([process.platform === "darwin", false, false]);
 });

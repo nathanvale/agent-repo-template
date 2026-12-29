@@ -203,7 +203,7 @@ function entryFlagsOf(path: string): string {
 
 // Platform: macOS services make folders in the user's temp folder during a test
 // run. They carry SF_NOUNLINK (0x100000), a flag that only the system can set.
-export function isMacosFolder(
+export function skippedFolder(
   path: string,
   entryFlags: (path: string) => string = entryFlagsOf,
 ): boolean {
@@ -253,7 +253,7 @@ function leftoversOf(
         (path) =>
           path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
       )
-      .filter((path) => !isMacosFolder(path, options.entryFlags)),
+      .filter((path) => !skippedFolder(path, options.entryFlags)),
   );
 }
 

@@ -4,7 +4,7 @@ import { write } from "./fixture-files.ts";
 
 // Platform: a hosted 3-core Mac took over 4 seconds for a one-file git commit on 2026-12-29 (macOS nightly run 52409842830).
 const hostedMac = process.platform === "darwin" && process.env.CI === "true";
-const gitMilliseconds = hostedMac ? 15_000 : 4_000;
+export const gitMilliseconds = hostedMac ? 15_000 : 4_000;
 
 export const gitEnv = {
   GIT_CONFIG_GLOBAL: "/dev/null",

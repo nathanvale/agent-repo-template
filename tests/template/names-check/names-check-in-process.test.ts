@@ -6,7 +6,12 @@ import {
   stagedText,
 } from "../../../scripts/glossary.ts";
 import { testRunFolderVariable } from "../../../scripts/test-run.ts";
-import { git, gitEnv, inherited } from "../../support/git-fixture.ts";
+import {
+  git,
+  gitEnv,
+  gitMilliseconds,
+  inherited,
+} from "../../support/git-fixture.ts";
 import { withGitLimit } from "../../../scripts/bounded-git.ts";
 import { stagedTexts } from "../../../scripts/staged-texts.ts";
 import {
@@ -194,9 +199,10 @@ test(
     const { value, milliseconds } = await whileGitHangs(folder(), () =>
       timed(() => thrownBy(() => git(root, "status"))),
     );
-    expect(milliseconds).toBeGreaterThanOrEqual(4_000 - 100);
-    expect(milliseconds).toBeLessThan(4_000 + 1_500);
-    expect(value).toBe("git status did not exit within 4000 ms.");
+    expect([4_000, 15_000]).toContain(gitMilliseconds);
+    expect(milliseconds).toBeGreaterThanOrEqual(gitMilliseconds - 100);
+    expect(milliseconds).toBeLessThan(gitMilliseconds + 1_500);
+    expect(value).toBe(`git status did not exit within ${gitMilliseconds} ms.`);
   },
   processWatchdog(1),
 );

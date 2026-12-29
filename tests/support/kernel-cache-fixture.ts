@@ -3,10 +3,15 @@ import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import { readKernelPin } from "../../src/pin/pin.ts";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
-import { git, gitEnv, gitOutput, inherited } from "./git-fixture.ts";
+import {
+  git,
+  gitEnv,
+  gitMilliseconds,
+  gitOutput,
+  inherited,
+} from "./git-fixture.ts";
 import { siblingKernel } from "./kernel-sibling.ts";
 
-const gitMilliseconds = 4_000;
 const { remote, commit: pinnedCommit } = readKernelPin(ROOT);
 
 export function bareRemote(

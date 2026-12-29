@@ -459,6 +459,8 @@ test(
           !path.startsWith(`${change.realRoot}/.git/pre-commit-index.`),
       );
     expect(outside, change.removedPaths().join("\n")).toEqual([]);
+    expect(change.lines()).toContain("lint copied");
+    expect(change.lines().join("\n")).not.toContain("never saw");
     expect(done.exit, done.stderr).toBe(1);
     expect(done.stderr).toContain(
       "pre-commit: could not prepare the staged tree (above). Repair: resolve the Git or filesystem error and retry. Done when git commit reaches the staged type check.",

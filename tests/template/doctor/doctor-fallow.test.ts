@@ -352,7 +352,28 @@ describe("doctor report and causes", () => {
     expect(text).toContain(
       `FAIL toolchain: node_modules is missing. Repair: ${install}.\n`,
     );
-    expect(text).toEndWith("Done when bun run doctor passes.\n");
+    expect(text).toContain("Done when bun run doctor passes.\n");
+  });
+
+  test("a failing report puts its failures and what ends them first, so a message cut short keeps them", () => {
+    const warning = {
+      status: "WARN",
+      check: "telemetry",
+      detail: "is on.",
+    } as const;
+    const failure = {
+      status: "FAIL",
+      check: "bun",
+      detail: "is old.",
+    } as const;
+    expect(
+      formatDoctorReport({ ready: false, results: [warning, failure] }),
+    ).toBe(
+      "FAIL bun: is old.\nDone when bun run doctor passes.\nWARN telemetry: is on.\n",
+    );
+    expect(formatDoctorReport({ ready: true, results: [warning] })).toBe(
+      "WARN telemetry: is on.\n",
+    );
   });
 
   test("cliCauses declares DOMAIN_DOCTOR_CHECK_FAILED as a data-carrying domain refusal", () => {

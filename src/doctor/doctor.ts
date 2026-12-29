@@ -440,9 +440,14 @@ export async function doctor(
 }
 
 export function formatDoctorReport(report: DoctorReport): string {
-  const lines = report.results.map(
-    ({ status, check, detail }) => `${status} ${check}: ${detail}\n`,
-  );
-  if (!report.ready) lines.push("Done when bun run doctor passes.\n");
-  return lines.join("");
+  const lineOf = ({ status, check, detail }: CheckResult) =>
+    `${status} ${check}: ${detail}\n`;
+  if (report.ready) return report.results.map(lineOf).join("");
+  const failed = report.results.filter(({ status }) => status === "FAIL");
+  const others = report.results.filter(({ status }) => status !== "FAIL");
+  return [
+    ...failed.map(lineOf),
+    "Done when bun run doctor passes.\n",
+    ...others.map(lineOf),
+  ].join("");
 }

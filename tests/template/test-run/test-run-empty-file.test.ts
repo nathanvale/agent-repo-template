@@ -73,6 +73,13 @@ const uncountedWithoutTests =
 const missingReport =
   "bun test exited 0 but wrote no JUnit report at <run folder>/.test-run-report.xml, so either the test run stopped before its end and later tests never ran (a test or the code under test called process.exit), or the run held no test (an empty test file or --shard). Repair: replace each process.exit call the tests reach with process.exitCode, or inject the exit so a test can replace it (run each test file alone with bun test; the one that prints no summary holds the call), or add a test; then run the tests again.";
 
+const zeroTestReport =
+  "bun test exited 0 but its JUnit report at <run folder>/.test-run-report.xml counts 0 tests, so the test run proved nothing. Repair: give the run at least one test, then run the tests again.";
+
+// Platform: Bun 1.5.0 writes a report for a run that holds no test; 1.4.5 writes none.
+const noTestAtAll =
+  Bun.semver.order(Bun.version, "1.5.0") < 0 ? missingReport : zeroTestReport;
+
 const summary = (tests: number, files: number) =>
   `Ran ${tests} test${tests === 1 ? "" : "s"} across ${files} file${files === 1 ? "" : "s"}. [<time>]`;
 
@@ -192,7 +199,7 @@ test(
 );
 
 test(
-  "under --shard, a test file with no test that is its shard's only file fails once, by the missing report",
+  "under --shard, a test file with no test that is its shard's only file fails once",
   async () => {
     expect(await testRun(emptyBeside, ["--shard=2/2"])).toEqual({
       exit: 1,
@@ -202,7 +209,7 @@ test(
         " 0 pass",
         " 0 fail",
         summary(0, 1),
-        missingReport,
+        noTestAtAll,
         "",
       ].join("\n"),
       runFolders: [],

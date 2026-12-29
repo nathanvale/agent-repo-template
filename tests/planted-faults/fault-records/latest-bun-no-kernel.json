@@ -1,0 +1,7 @@
+{
+  "id": "latest-bun-no-kernel",
+  "patch": "tests/planted-faults/patches/latest-bun-no-kernel.patch",
+  "testFile": "tests/template/toolchain/latest-bun-workflow.test.ts",
+  "title": "the tests run every shard of the whole suite with the kernel repository beside the template",
+  "source": "R045 fix(ci): give the latest Bun check the kernel repository and split its tests"
+}

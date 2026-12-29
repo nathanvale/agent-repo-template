@@ -1,12 +1,12 @@
 diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
-index c33f9add..cc890d0a 100644
 --- a/tests/support/test-run-report.ts
 +++ b/tests/support/test-run-report.ts
-@@ -133,7 +133,7 @@ export function readTestRunReport(text: string): TestRunReport {
+@@ -173,7 +173,8 @@
+   const root = rootPattern.exec(text.trim());
    const tests = count(root?.[1] ?? "", "tests");
    const failures = count(root?.[1] ?? "", "failures");
-   if (!Number.isSafeInteger(tests) || !Number.isSafeInteger(failures))
--    return { kind: "unreadable" };
+-  if (!isInt(tests) || !isInt(failures)) return unreadable;
++  if (!isInt(tests) || !isInt(failures))
 +    return { kind: "read", tests: 1, failures: 0, files: [] };
    const reader = new ReportReader();
    for (const [, closing, name, attributes, alone] of (root?.[2] ?? "").matchAll(

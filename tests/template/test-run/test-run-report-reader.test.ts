@@ -302,6 +302,24 @@ test("a report listing more files than bun test says it ran is refused as extra,
   ).toEqual({ kind: "extra", ran: 1, listed: 2 });
 });
 
+test("a file that a Bun 1.5.0 report lists with no test counts as a file that ran no test", () => {
+  const read = readTestRunReport(`<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="1" assertions="1" failures="0" skipped="0" time="0.002">
+  <testsuite name="tests/a.test.ts" file="tests/a.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.001">
+    <testcase name="ok" classname="" time="0.00004" file="tests/a.test.ts" line="1" assertions="1" />
+  </testsuite>
+  <testsuite name="tests/b.test.ts" file="tests/b.test.ts" tests="0" assertions="0" failures="0" skipped="0" time="0.0001">
+    <properties>
+      <property name="commit" value="abc" />
+    </properties>
+  </testsuite>
+</testsuites>`);
+  if (read.kind !== "read") throw new Error("the report is unreadable");
+  expect(
+    countFiles(read, { kind: "read", files: 2 }, { args: [], cwd: "/" }),
+  ).toEqual({ kind: "short", ran: 2, listed: 1, named: [] });
+});
+
 const truncated = (body: string) =>
   `<testsuites name="bun test" tests="1" failures="0">${body}</testsuites>`;
 

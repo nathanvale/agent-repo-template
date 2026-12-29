@@ -1,0 +1,7 @@
+{
+  "id": "test-run-listed-empty-file",
+  "patch": "tests/planted-faults/patches/test-run-listed-empty-file.patch",
+  "testFile": "tests/template/test-run/test-run-report-reader.test.ts",
+  "title": "a file that a Bun 1.5.0 report lists with no test counts as a file that ran no test",
+  "source": "R045 fix(ci): give the latest Bun check the kernel repository and split its tests"
+}

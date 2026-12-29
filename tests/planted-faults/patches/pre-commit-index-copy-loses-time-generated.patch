@@ -1,12 +1,12 @@
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -196,7 +196,7 @@
+@@ -201,7 +201,7 @@
  # notice an edit made in the same second as staging.
+ # This makes no folder, so it cannot bring back a temp folder that went away.
  copy_index() {
-   if ! mkdir -p "${1%/*}" ||
--    ! cp -p "$(git rev-parse --git-path index)" "$1"; then
-+    ! cp "$(git rev-parse --git-path index)" "$1"; then
-     echo "pre-commit: could not copy the Git index (above). Repair: resolve the filesystem error, such as a full disk, then commit again." >&2
-     exit 1
-   fi
+-  cp -p "$(git rev-parse --git-path index)" "$1" || refuse_uncopied_index
++  cp "$(git rev-parse --git-path index)" "$1" || refuse_uncopied_index
+ }
+ 
+ check_lint() {

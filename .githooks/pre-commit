@@ -220,16 +220,18 @@ write_staged_format() {
   staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git add --
 }
 
+refuse_uncopied_index() {
+  echo "pre-commit: could not copy the Git index (above). Repair: resolve the filesystem error, such as a full disk, then commit again." >&2
+  exit 1
+}
+
 # git write-tree and git diff can both replace the index they read. On Linux a
 # Bun check running beside them can then fail to find it, so each gets a copy.
 # The copy keeps the index's time: Git compares it with a file's own time to
 # notice an edit made in the same second as staging.
+# This makes no folder, so it cannot bring back a temp folder that went away.
 copy_index() {
-  if ! mkdir -p "${1%/*}" ||
-    ! cp -p "$(git rev-parse --git-path index)" "$1"; then
-    echo "pre-commit: could not copy the Git index (above). Repair: resolve the filesystem error, such as a full disk, then commit again." >&2
-    exit 1
-  fi
+  cp -p "$(git rev-parse --git-path index)" "$1" || refuse_uncopied_index
 }
 
 check_lint() {
@@ -275,6 +277,7 @@ check_fallow() {
     '*.ts' '*.mts' '*.cts' '*.mjs' '*.js' '*.jsx' '*.tsx' \
     '.fallowrc.json' '.fallowrc.jsonc' 'fallow.toml' '.fallow.toml' \
     'package.json' ':(glob)**/package.json' ':(glob)**/tsconfig*.json'; then
+    mkdir -p "$fallow_folder" || refuse_uncopied_index
     copy_index "$fallow_folder/index"
     fallow_status=0
     sh -c 'echo "$$" > "$1" && shift && exec "$@"' sh "$scratch/fallow-gate.pid" \

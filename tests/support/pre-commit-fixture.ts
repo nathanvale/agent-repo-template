@@ -46,8 +46,7 @@ const generatedHook = {
 export const hooks = [templateHook, generatedHook];
 export type Hook = (typeof hooks)[number];
 
-const stepScript = `name=$1
-await_line() {
+const awaitLine = `await_line() {
   tries=0
   until grep -qx "$1" "$STEPS"; do
     tries=$((tries + 1))
@@ -57,7 +56,10 @@ await_line() {
     fi
     sleep 0.05
   done
-}
+}`;
+
+const stepScript = `name=$1
+${awaitLine}
 echo "start $name" >> "$STEPS"
 [ "$name" = format ] || [ "$(grep -c "^start" "$STEPS")" -le "$SIDE_BY_SIDE" ] || echo "all started" >> "$STEPS"
 git show ":${sourcePath}" > "$STEPS.$name"
@@ -171,7 +173,9 @@ const bunStub = `case "$*" in
   *) exec "$REAL_BUN" "$@" ;;
 esac`;
 
-const gitStub = `case "$1 \${SLOW_GATE_TREE:-} \${GIT_INDEX_FILE:-}" in
+const gitStub = `name=git
+${awaitLine}
+case "$1 \${SLOW_GATE_TREE:-} \${GIT_INDEX_FILE:-}" in
   "write-tree 1 "*pre-commit-index*)
     echo "all hanging" >> "$STEPS"
     sleep 1
@@ -191,14 +195,35 @@ if [ -n "\${DROP_SCRATCH_BEFORE_TYPES:-}" ]; then
   case "$*" in
     "diff --cached --no-renames --quiet -- *.ts *.mts *.cts *.mjs :(glob)**/tsconfig*.json")
       for entry in "$TMPDIR"/*; do
-        [ -d "$entry" ] && "$REAL_RM" -rf -- "$entry"
-      done ;;
+        while [ -d "$entry" ]; do "$REAL_RM" -rf -- "$entry"; done
+      done
+      echo "dropped scratch" >> "$STEPS"
+      await_line "lint copied" ;;
   esac
 fi
 if [ -n "\${FAIL_ABSOLUTE_GIT_DIR:-}" ] && [ "$1" = rev-parse ] && [ "$2" = --absolute-git-dir ]; then
   exit 1
 fi
 exec "$REAL_GIT" "$@"`;
+
+const mkdirStub = `name=mkdir
+${awaitLine}
+case "\${DROP_SCRATCH_BEFORE_TYPES:-} $*" in
+  "1 -p "*/pre-commit.??????) await_line "dropped scratch" ;;
+esac
+exec "$REAL_MKDIR" "$@"`;
+
+const cpStub = `name=cp
+${awaitLine}
+case "\${DROP_SCRATCH_BEFORE_TYPES:-} $*" in
+  "1 "*/lint-index)
+    await_line "dropped scratch"
+    status=0
+    "$REAL_CP" "$@" || status=$?
+    echo "lint copied" >> "$STEPS"
+    exit "$status" ;;
+esac
+exec "$REAL_CP" "$@"`;
 
 const rmStub = `case "\${HOLD_REMOVAL:-} $*" in
   1*typecheck*)
@@ -291,6 +316,8 @@ export function preCommitFixture(
   writeExecutable(tools, "git", gitStub);
   writeExecutable(tools, "ps", psStub);
   writeExecutable(tools, "rm", rmStub);
+  writeExecutable(tools, "mkdir", mkdirStub);
+  writeExecutable(tools, "cp", cpStub);
   writeExecutable(tools, "sort", sortStub);
   writeExecutable(tools, "cat", catStub);
   mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
@@ -336,6 +363,8 @@ export function preCommitFixture(
     REAL_GIT: Bun.which("git") ?? "git",
     REAL_PS: Bun.which("ps") ?? "ps",
     REAL_RM: Bun.which("rm") ?? "rm",
+    REAL_MKDIR: Bun.which("mkdir") ?? "mkdir",
+    REAL_CP: Bun.which("cp") ?? "cp",
     REAL_CAT: Bun.which("cat") ?? "cat",
     REAL_SORT: Bun.which("sort") ?? "sort",
     GATE: join(repository, "generated-repository/scripts/check-fallow-gate.ts"),

@@ -1,0 +1,13 @@
+diff --git a/.githooks/pre-commit b/.githooks/pre-commit
+--- a/.githooks/pre-commit
++++ b/.githooks/pre-commit
+@@ -231,7 +231,8 @@
+ # notice an edit made in the same second as staging.
+ # This makes no folder, so it cannot bring back a temp folder that went away.
+ copy_index() {
+-  cp -p "$(git rev-parse --git-path index)" "$1" || refuse_uncopied_index
++  mkdir -p "${1%/*}" &&
++    cp -p "$(git rev-parse --git-path index)" "$1" || refuse_uncopied_index
+ }
+ 
+ check_lint() {

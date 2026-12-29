@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
+index 049907cd..da330b01 100644
+--- a/.github/workflows/mutation.yml
++++ b/.github/workflows/mutation.yml
+@@ -97,7 +97,7 @@ jobs:
+             fi
+             git diff "$base" HEAD -- "${kept[@]}" > "$changes"
+           fi
+-          node_modules/.bin/fallow mutation --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --setup-timeout 25m --time-budget 50m --format json --quiet > "$report" || stop_with_cause "$report"
++          node_modules/.bin/fallow mutation --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --setup-timeout 2m --time-budget 50m --format json --quiet > "$report" || stop_with_cause "$report"
+           jq -e .completion "$report" > /dev/null || stop_with_cause "$report"
+           jq -r --arg base "$base" '
+             "## Mutation run since \($base)",

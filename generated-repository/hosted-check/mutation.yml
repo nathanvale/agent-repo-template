@@ -23,7 +23,7 @@ env:
 jobs:
   mutation:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,6 +43,7 @@ jobs:
         env:
           MAX_MUTANTS: ${{ inputs.max_mutants || '300' }}
           SINCE: ${{ inputs.since }}
+          MAX_TEST_FILES: "100"
         run: |
           report="$RUNNER_TEMP/mutation-report.json"
           base="${SINCE:-$(git rev-list -n 1 --before='24 hours ago' HEAD)}"
@@ -50,7 +51,52 @@ jobs:
             echo "No commit changed code since the last report." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          node_modules/.bin/fallow mutation --changed-since "$base" --max-mutants "$MAX_MUTANTS" --format json --quiet > "$report"
+          plan="$RUNNER_TEMP/mutation-plan.json"
+          changes="$RUNNER_TEMP/mutation-changes.diff"
+          skipped="$RUNNER_TEMP/mutation-skipped.txt"
+          : > "$skipped"
+          stop_with_cause() {
+            jq -e -r '"::error::Mutation run: \(.message // "Fallow gave no message"). Repair: \(.help // "run the same fallow mutation command locally to see the cause")." | gsub("\n"; " ")' "$1" ||
+              echo "::error::Mutation run: Fallow failed and wrote no JSON report. Repair: run the same fallow mutation command locally to see the cause."
+            exit 2
+          }
+          plan_changes() {
+            git diff "$base" HEAD -- "$@" > "$changes"
+            node_modules/.bin/fallow mutation --plan --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --format json --quiet > "$plan" || stop_with_cause "$plan"
+            test_files=$(jq -e '.test_files | length' "$plan") || stop_with_cause "$plan"
+          }
+          plan_changes
+          if [ "$test_files" -gt "$MAX_TEST_FILES" ]; then
+            jq -r '[.mutants[].file] | unique[]' "$plan" > "$RUNNER_TEMP/mutation-files.txt"
+            git diff --name-status --find-renames "$base" HEAD > "$RUNNER_TEMP/mutation-names.txt"
+            kept=()
+            while IFS= read -r file; do
+              paths=("$file")
+              old=$(FILE="$file" awk -F '\t' '$1 ~ /^R/ && $3 == ENVIRON["FILE"] { print $2 }' "$RUNNER_TEMP/mutation-names.txt")
+              if [ -n "$old" ]; then paths+=("$old"); fi
+              plan_changes "${kept[@]}" "${paths[@]}"
+              if [ "$test_files" -gt "$MAX_TEST_FILES" ]; then
+                echo "$file" >> "$skipped"
+              else
+                kept+=("${paths[@]}")
+              fi
+            done < "$RUNNER_TEMP/mutation-files.txt"
+            {
+              echo "## Changed files this run did not mutate"
+              echo ""
+              echo "With each of these, the run would need more than $MAX_TEST_FILES test files, too many to finish. Mutate one by hand with \`fallow mutation --diff-file\` and a longer \`--setup-timeout\`."
+              echo ""
+              sed 's/.*/- `&`/' "$skipped"
+              echo ""
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "${#kept[@]}" -eq 0 ]; then
+              echo "No other changed file has code to mutate." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            git diff "$base" HEAD -- "${kept[@]}" > "$changes"
+          fi
+          node_modules/.bin/fallow mutation --changed-since "$base" --diff-file "$changes" --max-mutants "$MAX_MUTANTS" --setup-timeout 25m --time-budget 50m --format json --quiet > "$report" || stop_with_cause "$report"
+          jq -e .completion "$report" > /dev/null || stop_with_cause "$report"
           jq -r --arg base "$base" '
             "## Mutation run since \($base)",
             "",

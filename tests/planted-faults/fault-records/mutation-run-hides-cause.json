@@ -1,0 +1,7 @@
+{
+  "id": "mutation-run-hides-cause",
+  "patch": "tests/planted-faults/patches/mutation-run-hides-cause.patch",
+  "testFile": "tests/template/toolchain/mutation-run.test.ts",
+  "title": "when Fallow ends with exit 137 and no report, the step fails and its log names a Repair",
+  "source": "9042e0b7 fix(ci): name a silent Fallow failure and give the Mutation run's mutants their own time"
+}

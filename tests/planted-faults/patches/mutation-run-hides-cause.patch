@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
+index 049907cd..7c952c95 100644
+--- a/.github/workflows/mutation.yml
++++ b/.github/workflows/mutation.yml
+@@ -58,7 +58,7 @@ jobs:
+           skipped="$RUNNER_TEMP/mutation-skipped.txt"
+           : > "$skipped"
+           stop_with_cause() {
+-            jq -e -r '"::error::Mutation run: \(.message // "Fallow gave no message"). Repair: \(.help // "run the same fallow mutation command locally to see the cause")." | gsub("\n"; " ")' "$1" ||
++            jq -r '"::error::Mutation run: \(.message // "Fallow gave no message"). Repair: \(.help // "run the same fallow mutation command locally to see the cause")." | gsub("\n"; " ")' "$1" ||
+               echo "::error::Mutation run: Fallow failed and wrote no JSON report. Repair: run the same fallow mutation command locally to see the cause."
+             exit 2
+           }

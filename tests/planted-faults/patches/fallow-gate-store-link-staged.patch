@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/fallow-installed-packages.ts b/generated-repository/scripts/fallow-installed-packages.ts
+--- a/generated-repository/scripts/fallow-installed-packages.ts
++++ b/generated-repository/scripts/fallow-installed-packages.ts
+@@ -27,7 +27,7 @@
+     const target = realpathSync(join(root, entry));
+     const inside = relative(realpathSync(root), target);
+     const parts = inside.split(sep);
+-    const staged = parts[0] !== ".." && !parts.includes("node_modules");
++    const staged = parts[0] !== "..";
+     symlinkSync(staged ? join(tree, inside) : target, join(tree, entry));
+   }
+ }

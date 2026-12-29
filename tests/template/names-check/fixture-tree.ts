@@ -78,6 +78,7 @@ const sources = [
   "generated-repository/scripts/check-fallow-gate.ts",
   "generated-repository/scripts/fallow-audit-report.ts",
   "generated-repository/scripts/fallow-entry-moves.ts",
+  "generated-repository/scripts/fallow-installed-packages.ts",
   "generated-repository/scripts/fallow-process.ts",
   "generated-repository/scripts/fallow-upgrade-allowance.ts",
   "generated-repository/scripts/root-file.ts",

@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
+import { glossaryBlock } from "../../../scripts/check-standards-block.ts";
+import {
+  markedBlockOf,
+  replaceMarkedBlock,
+} from "../../../scripts/marked-block.ts";
 import {
   bootstrapCliFixture,
   invoke,
@@ -12,17 +17,20 @@ import { write } from "../../support/fixture-files.ts";
 import { git, gitEnv } from "../../support/git-fixture.ts";
 import { linkTemplatePackagesAndKernel } from "../../support/kernel-sibling.ts";
 import { processWatchdog } from "../../support/process.ts";
-import { jsonAt } from "../../support/template-owned-fixture.ts";
+import { jsonAt, read } from "../../support/template-owned-fixture.ts";
 
 const temporaryRoot = bootstrapCliFixture();
 
-// Interface: a Template upgrade leaves a repository's templateDeclarations as
-// they were, so its names check knows only the words in the names it already
-// has. This is the revision chat-kit was on when an upgrade was first refused.
+// Interface: when a repository takes a Template upgrade, its names check knows
+// only the words of its earlier names, its own glossary, and the glossary's
+// Template words block, the one part of that file the upgrade rewrites.
+// This is the revision chat-kit was on when an upgrade was first refused. The
+// check reads templateDeclarations as the earlier names while nothing is
+// committed, which stands in for that repository without a real upgrade.
 const earlierRevision = "0e557412e24d06d5c152170c45803d2324341ac3";
 
 test(
-  "a Workspace repository from an earlier revision accepts every name the template ships",
+  "a Workspace repository from chat-kit's earlier revision accepts every name the template ships",
   async () => {
     const destination = join(temporaryRoot(), "repo");
     requireSuccess(
@@ -36,6 +44,22 @@ test(
         "--json",
       ),
       "bootstrap a Workspace repository",
+    );
+    write(
+      destination,
+      glossaryBlock.file,
+      replaceMarkedBlock(
+        git(
+          ROOT,
+          "show",
+          `${earlierRevision}:generated-repository/settings/GLOSSARY.md`,
+        ),
+        glossaryBlock.block,
+        markedBlockOf(
+          read(destination, glossaryBlock.file),
+          glossaryBlock.block,
+        ),
+      ),
     );
     const earlier: unknown = JSON.parse(
       git(
@@ -70,7 +94,7 @@ test(
     );
     expect(
       checked.exitCode,
-      `${checked.stderr}Rename each name above in the template with words its earlier names already use: a repository that takes a Template upgrade refuses any other word.`,
+      `${checked.stderr}Rename each name above in the template with words its earlier names already use. If no such name fits, propose the word for the Template words block in generated-repository/settings/GLOSSARY.md, for the repository owner's decision: a Template upgrade carries no other glossary entry.`,
     ).toBe(0);
   },
   processWatchdog(2),

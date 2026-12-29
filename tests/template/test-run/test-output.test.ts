@@ -451,16 +451,16 @@ test("the workflows upload JUnit artifacts on every run and only warn when a tes
 });
 
 test("both bunfig.toml, turbo.json and .gitignore carry the agent test-output settings", () => {
-  for (const file of [
-    "bunfig.toml",
-    "generated-repository/settings/bunfig.toml",
-  ]) {
+  for (const [file, notCovered] of [
+    ["bunfig.toml", "tests/template/**"],
+    ["generated-repository/settings/bunfig.toml", "tests/**"],
+  ] as const) {
     const bunfig = readFileSync(join(ROOT, file), "utf8");
     expect(bunfig).toContain("onlyFailures = true");
     expect(bunfig).toContain("coverage = true");
     expect(bunfig).toContain('coverageReporter = ["lcov"]');
     expect(bunfig).toContain('coverageDir = ".coverage"');
-    expect(bunfig).toContain('coveragePathIgnorePatterns = ["tests/**"]');
+    expect(bunfig).toContain(`coveragePathIgnorePatterns = ["${notCovered}"]`);
   }
   expect(readFileSync(join(ROOT, "bunfig.toml"), "utf8")).toContain(
     'pathIgnorePatterns = ["generated-repository/**"]',

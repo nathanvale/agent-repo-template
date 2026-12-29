@@ -1,0 +1,11 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -186,7 +186,6 @@
+       ? undefined
+       : input.templateSource?.(ownedRefused);
+   for (const { path, refusal } of refusedFiles) {
+-    if (tested?.paths.has(path) === true) continue;
+     refusals.push(
+       tested !== undefined && ownedRefused.includes(path)
+         ? { ...refusal, cause: `${refusal.cause} ${tested.note}` }

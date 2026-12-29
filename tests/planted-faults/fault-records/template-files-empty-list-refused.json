@@ -1,0 +1,7 @@
+{
+  "id": "template-files-empty-list-refused",
+  "patch": "tests/planted-faults/patches/template-files-empty-list-refused.patch",
+  "testFile": "tests/template/test-run/in-process-template-files.test.ts",
+  "title": "a first Template upgrade with an empty recorded list passes when the template tests each file$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

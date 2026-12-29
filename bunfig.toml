@@ -11,5 +11,5 @@ onlyFailures = true
 coverage = true
 coverageReporter = ["lcov"]
 coverageDir = ".coverage"
-coveragePathIgnorePatterns = ["tests/**"]
+coveragePathIgnorePatterns = ["tests/template/**"]
 pathIgnorePatterns = ["generated-repository/**"]

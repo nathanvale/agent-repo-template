@@ -44,6 +44,18 @@ const replacements: ReadonlyMap<
     },
   ],
   [
+    "pointer-skill-pin.ts",
+    {
+      recipe: "generated-repository/scripts/pointer-skill-pin.ts",
+      differences: [
+        [
+          'export { kernelPinRefusalText, resolveKernelPin } from "./kernel-pin.ts";\n',
+          'export {\n  kernelPinRefusalText,\n  resolveKernelPin,\n} from "../packages/repository-checks/src/kernel-pin.ts";\n',
+        ],
+      ],
+    },
+  ],
+  [
     "packages/test-support/src/process-runner.ts",
     { recipe: "scripts/process-runner.ts", differences: [] },
   ],

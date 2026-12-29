@@ -1,0 +1,7 @@
+{
+  "id": "template-files-unmerged-revision",
+  "patch": "tests/planted-faults/patches/template-files-unmerged-revision.patch",
+  "testFile": "tests/template/test-run/in-process-template-files.test.ts",
+  "title": "a templateRevision that the template's main does not hold is refused$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

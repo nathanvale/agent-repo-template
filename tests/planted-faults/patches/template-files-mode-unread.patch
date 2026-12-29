@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -131,7 +131,7 @@
+     .update(`blob ${read.bytes.byteLength}\0`)
+     .update(read.bytes)
+     .digest("hex");
+-  return `${(read.mode & 0o100) === 0 ? "100644" : "100755"} ${id}`;
++  return `${"100644"} ${id}`;
+ }
+ 
+ const changedNote =

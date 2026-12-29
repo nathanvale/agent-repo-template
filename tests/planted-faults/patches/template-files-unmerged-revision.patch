@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -106,7 +106,7 @@
+     );
+     // Platform: GitHub also serves commits of forks and unmerged branches by
+     // id, so only the template's own main proves a revision.
+-    git("merge-base", "--is-ancestor", revision, templateMain);
++    git("fetch", "--quiet", source, revision);
+     const entries = new Set<string>();
+     for (const line of gitPathList(git, ["ls-tree", "-r", revision])) {
+       const [, mode, id, path] =

@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -218,7 +218,7 @@
+       note: changedNote,
+       paths: new Set(
+         [...files].flatMap(([path, entry]) =>
+-          entries.has(entry) ? [path] : [],
++          entries.has(entry) || true ? [path] : [],
+         ),
+       ),
+     };

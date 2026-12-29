@@ -1,0 +1,7 @@
+{
+  "id": "template-files-unread-trusted",
+  "patch": "tests/planted-faults/patches/template-files-unread-trusted.patch",
+  "testFile": "tests/template/test-run/in-process-template-files.test.ts",
+  "title": "when the template cannot be reached the files are judged here, and a branch with nothing to refuse never asks$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

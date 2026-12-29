@@ -150,118 +150,124 @@ test(
   processWatchdog(4),
 );
 
-test("templateHeadNotice covers every checkout HEAD vs target relationship", () => {
-  const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
-  const targetCommit = commitIn(templateClone, "target commit", {
-    "docs/head-notice-target.md": "target\n",
-  }).sha;
-  const newerCommit = commitIn(templateClone, "newer commit", {
-    "docs/head-notice-newer.md": "newer\n",
-  }).sha;
-  git(templateClone, "checkout", "--quiet", "--detach", baseCommit);
-  const divergedCommit = commitIn(templateClone, "diverged commit", {
-    "docs/head-notice-diverged.md": "diverged\n",
-  }).sha;
+test(
+  "templateHeadNotice covers every checkout HEAD vs target relationship",
+  () => {
+    const { templateClone, baseCommit } = cloneTemplateAtHead(folder);
+    const targetCommit = commitIn(templateClone, "target commit", {
+      "docs/head-notice-target.md": "target\n",
+    }).sha;
+    const newerCommit = commitIn(templateClone, "newer commit", {
+      "docs/head-notice-newer.md": "newer\n",
+    }).sha;
+    git(templateClone, "checkout", "--quiet", "--detach", baseCommit);
+    const divergedCommit = commitIn(templateClone, "diverged commit", {
+      "docs/head-notice-diverged.md": "diverged\n",
+    }).sha;
 
-  const repo = makeStampedRepository(baseCommit, "head-notice-demo");
+    const repo = makeStampedRepository(baseCommit, "head-notice-demo");
 
-  const cases = [
-    {
-      label: "older HEAD with target SHA",
-      checkout: baseCommit,
-      originMain: targetCommit,
-      targetRef: targetCommit,
-      expectedTargetCommit: targetCommit,
-      expectedKind: "mismatch" as const,
-    },
-    {
-      label: "older HEAD with origin/main ref",
-      checkout: baseCommit,
-      originMain: targetCommit,
-      targetRef: "origin/main",
-      expectedTargetCommit: targetCommit,
-      expectedKind: "mismatch" as const,
-    },
-    {
-      label: "newer HEAD than target",
-      checkout: newerCommit,
-      originMain: newerCommit,
-      targetRef: targetCommit,
-      expectedTargetCommit: targetCommit,
-      expectedKind: "mismatch" as const,
-    },
-    {
-      label: "diverged HEAD from target",
-      checkout: divergedCommit,
-      originMain: targetCommit,
-      targetRef: targetCommit,
-      expectedTargetCommit: targetCommit,
-      expectedKind: "mismatch" as const,
-    },
-    {
-      label: "HEAD at target and up to date with origin/main",
-      checkout: targetCommit,
-      originMain: targetCommit,
-      targetRef: targetCommit,
-      expectedTargetCommit: targetCommit,
-      expectedKind: "none" as const,
-    },
-    {
-      label: "HEAD at target and 1 commit behind origin/main",
-      checkout: targetCommit,
-      originMain: newerCommit,
-      targetRef: targetCommit,
-      expectedTargetCommit: targetCommit,
-      expectedKind: "behind-one" as const,
-    },
-    {
-      label: "HEAD at base and 2 commits behind origin/main",
-      checkout: baseCommit,
-      originMain: newerCommit,
-      targetRef: baseCommit,
-      expectedTargetCommit: baseCommit,
-      expectedKind: "behind-two" as const,
-    },
-  ];
+    const cases = [
+      {
+        label: "older HEAD with target SHA",
+        checkout: baseCommit,
+        originMain: targetCommit,
+        targetRef: targetCommit,
+        expectedTargetCommit: targetCommit,
+        expectedKind: "mismatch" as const,
+      },
+      {
+        label: "older HEAD with origin/main ref",
+        checkout: baseCommit,
+        originMain: targetCommit,
+        targetRef: "origin/main",
+        expectedTargetCommit: targetCommit,
+        expectedKind: "mismatch" as const,
+      },
+      {
+        label: "newer HEAD than target",
+        checkout: newerCommit,
+        originMain: newerCommit,
+        targetRef: targetCommit,
+        expectedTargetCommit: targetCommit,
+        expectedKind: "mismatch" as const,
+      },
+      {
+        label: "diverged HEAD from target",
+        checkout: divergedCommit,
+        originMain: targetCommit,
+        targetRef: targetCommit,
+        expectedTargetCommit: targetCommit,
+        expectedKind: "mismatch" as const,
+      },
+      {
+        label: "HEAD at target and up to date with origin/main",
+        checkout: targetCommit,
+        originMain: targetCommit,
+        targetRef: targetCommit,
+        expectedTargetCommit: targetCommit,
+        expectedKind: "none" as const,
+      },
+      {
+        label: "HEAD at target and 1 commit behind origin/main",
+        checkout: targetCommit,
+        originMain: newerCommit,
+        targetRef: targetCommit,
+        expectedTargetCommit: targetCommit,
+        expectedKind: "behind-one" as const,
+      },
+      {
+        label: "HEAD at base and 2 commits behind origin/main",
+        checkout: baseCommit,
+        originMain: newerCommit,
+        targetRef: baseCommit,
+        expectedTargetCommit: baseCommit,
+        expectedKind: "behind-two" as const,
+      },
+    ];
 
-  for (const scenario of cases) {
-    git(
-      templateClone,
-      "update-ref",
-      "refs/remotes/origin/main",
-      scenario.originMain,
-    );
-    git(templateClone, "checkout", "--quiet", "--detach", scenario.checkout);
-    const resolved = resolveTemplateUpgradeInputs({
-      templateRoot: templateClone,
-      repository: repo,
-      targetRef: scenario.targetRef,
-      env: gitEnv,
-    });
-    expect(resolved.targetCommit, scenario.label).toBe(
-      scenario.expectedTargetCommit,
-    );
-    if (scenario.expectedKind === "mismatch") {
-      expect(resolved.templateHeadNotice, scenario.label).toContain(
-        scenario.checkout,
+    for (const scenario of cases) {
+      git(
+        templateClone,
+        "update-ref",
+        "refs/remotes/origin/main",
+        scenario.originMain,
       );
-      expect(resolved.templateHeadNotice, scenario.label).toContain(
+      git(templateClone, "checkout", "--quiet", "--detach", scenario.checkout);
+      const resolved = resolveTemplateUpgradeInputs({
+        templateRoot: templateClone,
+        repository: repo,
+        targetRef: scenario.targetRef,
+        env: gitEnv,
+      });
+      expect(resolved.targetCommit, scenario.label).toBe(
         scenario.expectedTargetCommit,
       );
-      expect(resolved.templateHeadNotice, scenario.label).toContain("Repair:");
-      expect(resolved.templateHeadNotice, scenario.label).not.toContain(
-        "behind origin/main",
-      );
-    } else if (scenario.expectedKind === "none") {
-      expect(resolved.templateHeadNotice, scenario.label).toBeUndefined();
-    } else if (scenario.expectedKind === "behind-one") {
-      expect(resolved.templateHeadNotice, scenario.label).toBe(
-        "Warning: template checkout HEAD is 1 commit behind origin/main. Repair: run git pull in the template, or pass --to origin/main.",
-      );
-    } else {
-      expect(resolved.templateHeadNotice, scenario.label).toBe(
-        "Warning: template checkout HEAD is 2 commits behind origin/main. Repair: run git pull in the template, or pass --to origin/main.",
-      );
+      if (scenario.expectedKind === "mismatch") {
+        expect(resolved.templateHeadNotice, scenario.label).toContain(
+          scenario.checkout,
+        );
+        expect(resolved.templateHeadNotice, scenario.label).toContain(
+          scenario.expectedTargetCommit,
+        );
+        expect(resolved.templateHeadNotice, scenario.label).toContain(
+          "Repair:",
+        );
+        expect(resolved.templateHeadNotice, scenario.label).not.toContain(
+          "behind origin/main",
+        );
+      } else if (scenario.expectedKind === "none") {
+        expect(resolved.templateHeadNotice, scenario.label).toBeUndefined();
+      } else if (scenario.expectedKind === "behind-one") {
+        expect(resolved.templateHeadNotice, scenario.label).toBe(
+          "Warning: template checkout HEAD is 1 commit behind origin/main. Repair: run git pull in the template, or pass --to origin/main.",
+        );
+      } else {
+        expect(resolved.templateHeadNotice, scenario.label).toBe(
+          "Warning: template checkout HEAD is 2 commits behind origin/main. Repair: run git pull in the template, or pass --to origin/main.",
+        );
+      }
     }
-  }
-});
+  },
+  processWatchdog(1),
+);

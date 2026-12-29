@@ -13,6 +13,7 @@ import {
 import { dirname, join } from "node:path";
 import { ROOT } from "./bootstrap-cli-fixture.ts";
 import { git } from "./git-fixture.ts";
+import { processWatchdog } from "./process.ts";
 import { testFolder } from "./test-folder.ts";
 import { toolEnv } from "./tool-env.ts";
 
@@ -92,7 +93,7 @@ export function copyForSuite(prefix: string): () => RepositoryCopy {
   let copy: RepositoryCopy | undefined;
   beforeAll(() => {
     copy = templateCopy(prefix);
-  });
+  }, processWatchdog(1));
   afterAll(() => {
     if (copy !== undefined)
       rmSync(copy.folder, { recursive: true, force: true });

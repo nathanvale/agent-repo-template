@@ -19,7 +19,7 @@ export function whileGitHangs<T>(
   bin: string,
   run: () => T | Promise<T>,
 ): Promise<T> {
-  writeFileSync(join(bin, "git"), "#!/bin/sh\nexec sleep 15\n", {
+  writeFileSync(join(bin, "git"), "#!/bin/sh\nexec sleep 20\n", {
     mode: 0o755,
   });
   return withToolsFirst(bin, run);

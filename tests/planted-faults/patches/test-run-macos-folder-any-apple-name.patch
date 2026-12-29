@@ -1,0 +1,12 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -253,7 +253,7 @@
+         (path) =>
+           path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
+       )
+-      .filter((path) => !skippedFolder(path, options.entryFlags)),
++      .filter((path) => !path.includes("com.apple.")),
+   );
+ }
+ 

@@ -1,6 +1,12 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { git, gitEnv, gitOutput, inherited } from "./git-fixture.ts";
+import {
+  git,
+  gitEnv,
+  gitMilliseconds,
+  gitOutput,
+  inherited,
+} from "./git-fixture.ts";
 
 export type ObjectEntry =
   | {
@@ -77,7 +83,7 @@ export function gitWithInput(
     stdin: Buffer.from(input),
     stdout: "pipe",
     stderr: "pipe",
-    timeout: 4_000,
+    timeout: gitMilliseconds,
     killSignal: "SIGKILL",
   });
   if (run.exitCode !== 0)

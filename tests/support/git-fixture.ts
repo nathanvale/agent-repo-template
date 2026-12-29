@@ -2,7 +2,9 @@ import { mkdirSync } from "node:fs";
 import { gitEnvironment } from "../../scripts/git-environment.ts";
 import { write } from "./fixture-files.ts";
 
-const gitMilliseconds = 4_000;
+// Platform: a hosted 3-core Mac took over 4 seconds for a one-file git commit on 2026-12-29 (macOS nightly run 52409842830).
+const hostedMac = process.platform === "darwin" && process.env.CI === "true";
+export const gitMilliseconds = hostedMac ? 15_000 : 4_000;
 
 export const gitEnv = {
   GIT_CONFIG_GLOBAL: "/dev/null",
@@ -24,18 +26,26 @@ export function inherited(): Record<string, string | undefined> {
 }
 
 export function gitResult(root: string, ...args: string[]) {
+  return gitWithin(gitMilliseconds, root, args);
+}
+
+function gitWithin(
+  milliseconds: number,
+  root: string,
+  args: readonly string[],
+) {
   const result = Bun.spawnSync(["git", ...args], {
     cwd: root,
     env: { ...inherited(), ...gitEnv },
     stdout: "pipe",
     stderr: "pipe",
-    timeout: gitMilliseconds,
+    timeout: milliseconds,
     killSignal: "SIGKILL",
   });
   if (result.exitedDueToTimeout)
     throw Object.assign(
       new Error(
-        `git ${args.join(" ")} did not exit within ${gitMilliseconds} ms.`,
+        `git ${args.join(" ")} did not exit within ${milliseconds} ms.`,
       ),
       { name: "TimeoutError" },
     );
@@ -47,6 +57,15 @@ export function gitOutput(root: string, ...args: string[]): string {
   if (result.exitCode !== 0)
     throw new Error(`git ${args.join(" ")}: ${result.stderr.toString()}`);
   return result.stdout.toString();
+}
+
+const checkoutMilliseconds = 20_000;
+
+export function gitCheckout(root: string, commit: string): void {
+  const args = ["checkout", "--quiet", "--detach", commit];
+  const result = gitWithin(checkoutMilliseconds, root, args);
+  if (result.exitCode !== 0)
+    throw new Error(`git ${args.join(" ")}: ${result.stderr.toString()}`);
 }
 
 export function git(root: string, ...args: string[]): string {

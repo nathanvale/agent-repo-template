@@ -1,0 +1,7 @@
+{
+  "id": "test-run-macos-folder-kept-out",
+  "patch": "tests/planted-faults/patches/test-run-macos-folder-kept-out.patch",
+  "testFile": "tests/template/test-run/test-run-process.test.ts",
+  "title": "^a strict test run names no folder that macOS keeps",
+  "source": "Review of the macOS nightly at c1d81251, 29 December 2026: no test proved that a strict run uses the macOS rule"
+}

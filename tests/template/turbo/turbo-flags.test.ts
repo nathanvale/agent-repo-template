@@ -114,28 +114,36 @@ describe("a bootstrapped repository", () => {
     processWatchdog(4),
   );
 
-  test("selects no build task for a git range that changed only a file under tests/, and still selects test", () => {
-    appendFileSync(join(first, "tests/cli.test.ts"), "\n");
-    const changed = commitEverything(first, "change only a test file");
-    const range = `[${changed}^1]`;
-    expect([...dryRun(first, ["build", `--filter=${range}`]).keys()]).toEqual(
-      [],
-    );
-    expect([...dryRun(first, ["test", `--filter=${range}`]).keys()]).toContain(
-      "test",
-    );
-  });
+  test(
+    "selects no build task for a git range that changed only a file under tests/, and still selects test",
+    () => {
+      appendFileSync(join(first, "tests/cli.test.ts"), "\n");
+      const changed = commitEverything(first, "change only a test file");
+      const range = `[${changed}^1]`;
+      expect([...dryRun(first, ["build", `--filter=${range}`]).keys()]).toEqual(
+        [],
+      );
+      expect([
+        ...dryRun(first, ["test", `--filter=${range}`]).keys(),
+      ]).toContain("test");
+    },
+    processWatchdog(2),
+  );
 });
 
 describe("the template, which has no build script", () => {
-  test("starts no build task when asked for build and test", () => {
-    const copy = templateCopy("turbo-no-build-");
-    try {
-      addScript(copy.root, "test", "true");
-      const { tasks } = summarizedRun(copy.root, ["build", "test"]);
-      expect([...tasks.keys()]).toEqual(["test"]);
-    } finally {
-      rmSync(copy.folder, { recursive: true, force: true });
-    }
-  });
+  test(
+    "starts no build task when asked for build and test",
+    () => {
+      const copy = templateCopy("turbo-no-build-");
+      try {
+        addScript(copy.root, "test", "true");
+        const { tasks } = summarizedRun(copy.root, ["build", "test"]);
+        expect([...tasks.keys()]).toEqual(["test"]);
+      } finally {
+        rmSync(copy.folder, { recursive: true, force: true });
+      }
+    },
+    processWatchdog(1),
+  );
 });

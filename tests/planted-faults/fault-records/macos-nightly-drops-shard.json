@@ -1,0 +1,7 @@
+{
+  "id": "macos-nightly-drops-shard",
+  "patch": "tests/planted-faults/patches/macos-nightly-drops-shard.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "the macOS nightly runs the static checks and every shard of the whole suite, uncached",
+  "source": "R042 fix(ci): split the macOS nightly into shards so it can finish"
+}

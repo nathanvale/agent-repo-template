@@ -1,7 +1,7 @@
 diff --git a/scripts/test-run.ts b/scripts/test-run.ts
 --- a/scripts/test-run.ts
 +++ b/scripts/test-run.ts
-@@ -173,7 +173,7 @@
+@@ -237,7 +237,7 @@
      [...namesIn(folder)]
        .filter(
          (name) =>

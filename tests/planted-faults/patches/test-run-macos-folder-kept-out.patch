@@ -1,0 +1,13 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -252,8 +252,7 @@
+       .filter(
+         (path) =>
+           path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
+-      )
+-      .filter((path) => !skippedFolder(path, options.entryFlags)),
++      ),
+   );
+ }
+ 

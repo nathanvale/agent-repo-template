@@ -1,0 +1,12 @@
+diff --git a/scripts/test-run.ts b/scripts/test-run.ts
+--- a/scripts/test-run.ts
++++ b/scripts/test-run.ts
+@@ -208,7 +208,7 @@
+   entryFlags: (path: string) => string = entryFlagsOf,
+ ): boolean {
+   const [flags, kind] = entryFlags(path).trimEnd().split(" ");
+-  return kind === "Directory" && (Number(flags) & 0x10_0000) !== 0;
++  return kind === "Directory" && Number(flags) !== 0;
+ }
+ 
+ function isBunOwnFolder(

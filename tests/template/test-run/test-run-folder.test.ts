@@ -1,10 +1,18 @@
 import { expect, test } from "bun:test";
-import { chmodSync, existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+} from "node:fs";
+import { userInfo } from "node:os";
+import { dirname, join } from "node:path";
 import { trialStep } from "../../../src/kernel-trial/kernel-trial.ts";
 import { startChild } from "../../../scripts/process-runner.ts";
 import {
   insideFolder,
+  skippedFolder,
   leftoverFolders,
   stopProcess,
   testRunFolderVariable,
@@ -285,6 +293,50 @@ test(
   },
   processWatchdog(1),
 );
+
+test(
+  "a strict test run still names a folder a test makes under a macOS service's name",
+  async () => {
+    const temp = folder("test-run-temp-");
+    const made = join(temp, "com.apple.tipsd");
+    const hidden = join(temp, "com.apple.hidden");
+    const root = specimen({
+      "tests/macos.test.ts": `import { test } from "bun:test";\nimport { mkdirSync } from "node:fs";\ntest("makes two", () => { mkdirSync(${JSON.stringify(made)}); mkdirSync(${JSON.stringify(hidden)}); if (process.platform === "darwin") Bun.spawnSync(["chflags", "hidden", ${JSON.stringify(hidden)}]); });\n`,
+    });
+    const run = await spawnBounded([process.execPath, "scripts/test-run.ts"], {
+      cwd: root,
+      env: outsideTestRun(temp, { CI: "true" }),
+    });
+    expect(run.exit, run.stderr).toBe(1);
+    for (const path of [made, hidden])
+      expect(run.stderr).toContain(`\n  ${path}\n`);
+  },
+  processWatchdog(1),
+);
+
+test.each([
+  ["1048576 Directory\n", true],
+  ["1081344 Directory\n", true],
+  ["32768 Directory\n", false],
+  ["2 Directory\n", false],
+  ["1048576 Regular File\n", false],
+  ["", false],
+])(
+  "an entry whose flags read %j counts as made by macOS: %p",
+  (flags, made) => {
+    expect(skippedFolder("/entry", () => flags)).toBe(made);
+  },
+);
+
+test("only a folder that macOS itself keeps from being removed counts as made by macOS", () => {
+  const made = join(folder("test-run-macos-"), "com.apple.tipsd");
+  mkdirSync(made);
+  expect(
+    [dirname(userInfo().homedir), process.execPath, made].map((path) =>
+      skippedFolder(path),
+    ),
+  ).toEqual([process.platform === "darwin", false, false]);
+});
 
 test(
   "changing STATE_TEST_DIR mid-run does not let testFolder escape the test run folder",

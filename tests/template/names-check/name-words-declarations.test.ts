@@ -22,84 +22,93 @@ import {
 
 const { plainWordsRepository } = namesCheckFixture();
 
-test("replacing an existing default export with a newly named default export is refused while an existing named default export stays untouched", async () => {
-  const sharedBody = [
-    "const plantedFault = 'long enough for git rename detection';",
-    "export const apply = plantedFault;",
-  ].join("\n");
-  const root = plainWordsRepository(samplePlainWords, {
-    "src/apply-pattern.ts": `${sharedBody}\nexport default {};\n`,
-    "src/seam.ts": `${sharedBody}\nexport default function existingLegacy() {\n  return 1;\n}\n`,
-  });
+test(
+  "replacing an existing default export with a newly named default export is refused while an existing named default export stays untouched",
+  async () => {
+    const sharedBody = [
+      "const plantedFault = 'long enough for git rename detection';",
+      "export const apply = plantedFault;",
+    ].join("\n");
+    const root = plainWordsRepository(samplePlainWords, {
+      "src/apply-pattern.ts": `${sharedBody}\nexport default {};\n`,
+      "src/seam.ts": `${sharedBody}\nexport default function existingLegacy() {\n  return 1;\n}\n`,
+    });
 
-  put(
-    root,
-    "src/seam.ts",
-    `\n${sharedBody}\nexport default function existingLegacy() {\n  return 2;\n}\n`,
-  );
-  expect(await check(root, ["src/seam.ts"])).toEqual({ code: 0, stderr: "" });
-  git(root, "add", "--", "src/seam.ts");
-  expect(await check(root, ["--staged"])).toEqual({ code: 0, stderr: "" });
-  expect(await check(root, ["--against", "HEAD"])).toEqual({
-    code: 0,
-    stderr: "",
-  });
+    put(
+      root,
+      "src/seam.ts",
+      `\n${sharedBody}\nexport default function existingLegacy() {\n  return 2;\n}\n`,
+    );
+    expect(await check(root, ["src/seam.ts"])).toEqual({ code: 0, stderr: "" });
+    git(root, "add", "--", "src/seam.ts");
+    expect(await check(root, ["--staged"])).toEqual({ code: 0, stderr: "" });
+    expect(await check(root, ["--against", "HEAD"])).toEqual({
+      code: 0,
+      stderr: "",
+    });
 
-  git(root, "mv", "src/seam.ts", "src/pattern-apply.ts");
-  expect(await check(root, ["--staged"])).toEqual({ code: 0, stderr: "" });
-  expect(await check(root, ["--against", "HEAD"])).toEqual({
-    code: 0,
-    stderr: "",
-  });
+    git(root, "mv", "src/seam.ts", "src/pattern-apply.ts");
+    expect(await check(root, ["--staged"])).toEqual({ code: 0, stderr: "" });
+    expect(await check(root, ["--against", "HEAD"])).toEqual({
+      code: 0,
+      stderr: "",
+    });
 
-  put(
-    root,
-    "src/apply-pattern.ts",
-    `${sharedBody}\nexport default function gizmoWidget() {}\n`,
-  );
-  const expected = [
-    unknownDeclarationLine("src/apply-pattern.ts", 3, "gizmoWidget", "gizmo"),
-    unknownDeclarationLine("src/apply-pattern.ts", 3, "gizmoWidget", "widget"),
-    "",
-  ].join("\n");
+    put(
+      root,
+      "src/apply-pattern.ts",
+      `${sharedBody}\nexport default function gizmoWidget() {}\n`,
+    );
+    const expected = [
+      unknownDeclarationLine("src/apply-pattern.ts", 3, "gizmoWidget", "gizmo"),
+      unknownDeclarationLine(
+        "src/apply-pattern.ts",
+        3,
+        "gizmoWidget",
+        "widget",
+      ),
+      "",
+    ].join("\n");
 
-  expect(await check(root, ["src/apply-pattern.ts"])).toEqual({
-    code: 1,
-    stderr: expected,
-  });
+    expect(await check(root, ["src/apply-pattern.ts"])).toEqual({
+      code: 1,
+      stderr: expected,
+    });
 
-  git(root, "add", "--", "src/apply-pattern.ts");
-  expect(await check(root, ["--staged"])).toEqual({
-    code: 1,
-    stderr: expected,
-  });
+    git(root, "add", "--", "src/apply-pattern.ts");
+    expect(await check(root, ["--staged"])).toEqual({
+      code: 1,
+      stderr: expected,
+    });
 
-  expect(await check(root, ["--against", "HEAD"])).toEqual({
-    code: 1,
-    stderr: expected,
-  });
+    expect(await check(root, ["--against", "HEAD"])).toEqual({
+      code: 1,
+      stderr: expected,
+    });
 
-  git(root, "mv", "src/apply-pattern.ts", "src/pattern.ts");
-  const renamedExpected = [
-    unknownDeclarationLine("src/pattern.ts", 3, "gizmoWidget", "gizmo"),
-    unknownDeclarationLine("src/pattern.ts", 3, "gizmoWidget", "widget"),
-    "",
-  ].join("\n");
-  expect(await check(root, ["--staged"])).toEqual({
-    code: 1,
-    stderr: renamedExpected,
-  });
-  expect(await check(root, ["--against", "HEAD"])).toEqual({
-    code: 1,
-    stderr: renamedExpected,
-  });
+    git(root, "mv", "src/apply-pattern.ts", "src/pattern.ts");
+    const renamedExpected = [
+      unknownDeclarationLine("src/pattern.ts", 3, "gizmoWidget", "gizmo"),
+      unknownDeclarationLine("src/pattern.ts", 3, "gizmoWidget", "widget"),
+      "",
+    ].join("\n");
+    expect(await check(root, ["--staged"])).toEqual({
+      code: 1,
+      stderr: renamedExpected,
+    });
+    expect(await check(root, ["--against", "HEAD"])).toEqual({
+      code: 1,
+      stderr: renamedExpected,
+    });
 
-  git(root, "commit", "--quiet", "-m", "replace default export");
-  expect(await check(root, ["--against", "HEAD~1"])).toEqual({
-    code: 1,
-    stderr: renamedExpected,
-  });
-});
+    git(root, "commit", "--quiet", "-m", "replace default export");
+    expect(await check(root, ["--against", "HEAD~1"])).toEqual({
+      code: 1,
+      stderr: renamedExpected,
+    });
+  },
+  processWatchdog(4),
+);
 
 test("an existing folder, file and exported symbol with a non-glossary word still pass", async () => {
   const root = plainWordsRepository(samplePlainWords, {

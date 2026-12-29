@@ -81,18 +81,19 @@ function namesIn(folder: string): Set<string> {
     throw error;
   }
 }
+const strictText = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const realFolder = (path: string) => realpathSync.native(path);
+const runBare = (command: string[]) =>
+  Bun.spawnSync(command, {
+    env: {},
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: bareTempMilliseconds,
+    killSignal: "SIGKILL",
+  });
+const tmpdirScript = "process.stdout.write(require('node:os').tmpdir())";
 function bareTemp(bun: string = process.execPath): string {
-  const child = Bun.spawnSync(
-    [bun, "-e", "process.stdout.write(require('node:os').tmpdir())"],
-    {
-      env: {},
-      stdout: "pipe",
-      stderr: "pipe",
-      timeout: bareTempMilliseconds,
-      killSignal: "SIGKILL",
-    },
-  );
+  const child = runBare([bun, "-e", tmpdirScript]);
   if (child.exitedDueToTimeout || child.exitCode !== 0) {
     const why = child.exitedDueToTimeout
       ? `timed out after ${bareTempMilliseconds} ms`
@@ -127,6 +128,7 @@ export type TestRunOptions = {
   readonly limitMilliseconds?: number;
   readonly graceMilliseconds?: number;
   readonly leftoverOwner?: number;
+  readonly entryFlags?: (path: string) => string;
 };
 
 function readProcessMark(folder: string): number | undefined {
@@ -141,10 +143,7 @@ function readProcessMark(folder: string): number | undefined {
     if (!stat.isFile() || stat.nlink !== 1) return undefined;
     const buffer = new Uint8Array(64);
     const bytes = readSync(fd, buffer, 0, 64, 0);
-    const text = new TextDecoder("utf-8", {
-      fatal: true,
-      ignoreBOM: true,
-    }).decode(buffer.subarray(0, bytes));
+    const text = strictText.decode(buffer.subarray(0, bytes));
     const pid = Number(liveMarkPattern.exec(text)?.[1]);
     if (!Number.isSafeInteger(pid)) return undefined;
     return pid;
@@ -197,6 +196,21 @@ function isLiveRunFolder(path: string): boolean {
 
 const bunNodeFolder = `bun-node-${process.getuid?.()}-${Bun.revision.slice(0, 9)}`;
 
+function entryFlagsOf(path: string): string {
+  if (process.platform !== "darwin") return "";
+  return strictText.decode(runBare(["stat", "-f", "%f %HT", path]).stdout);
+}
+
+// Platform: macOS services make folders in the user's temp folder during a test
+// run. They carry SF_NOUNLINK (0x100000), a flag that only the system can set.
+export function skippedFolder(
+  path: string,
+  entryFlags: (path: string) => string = entryFlagsOf,
+): boolean {
+  const [flags, kind] = entryFlags(path).trimEnd().split(" ");
+  return kind === "Directory" && (Number(flags) & 0x10_0000) !== 0;
+}
+
 function isBunOwnFolder(
   folder: string,
   name: string,
@@ -220,13 +234,14 @@ function ownedBy(path: string, owner: number | undefined): boolean {
 }
 
 function leftoversOf(
-  folders: readonly string[],
+  options: TestRunOptions,
   before: ReadonlyMap<string, Set<string>>,
   runFolder: string,
-  stateFolder: string | undefined,
-  owner: number | undefined,
 ): string[] {
-  return folders.flatMap((folder) =>
+  const { STATE_TEST_DIR: state } = options.env;
+  const stateFolder = state ? realFolder(state) : undefined;
+  const owner = options.leftoverOwner ?? process.getuid?.();
+  return options.leftoverFolders.flatMap((folder) =>
     [...namesIn(folder)]
       .filter(
         (name) =>
@@ -237,7 +252,8 @@ function leftoversOf(
       .filter(
         (path) =>
           path !== runFolder && ownedBy(path, owner) && !isLiveRunFolder(path),
-      ),
+      )
+      .filter((path) => !skippedFolder(path, options.entryFlags)),
   );
 }
 
@@ -312,7 +328,7 @@ function leftoverProblems(
       `Tests left ${leftovers.length} entry(ies) in the system temp folder, outside the test run folder:\n${list}\nRepair: make temporary files under os.tmpdir() (testFolder from @repo/test-support, in packages/test-support/tests/support/test-folder.ts) and pass process.env to each child, so they land in the test run folder; write no fixed temp path. Then remove the entries above.`,
     ];
   options.report(
-    `Warning: ${leftovers.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:\n${list}\nLeave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry owned by the user it runs as, other than a live test run folder or Bun's own bun-node folder, and names the repair.`,
+    `Warning: ${leftovers.length} entry(ies) appeared in the system temp folder during the test run, outside the test run folder, and this run cannot tell whether its tests or another program on this machine made them:\n${list}\nLeave them in place, since another program may own them. A strict run (CI=true, as on the Hosted check) refuses any new entry owned by the user it runs as, other than a live test run folder, Bun's own bun-node folder or a folder macOS made for its own services, and names the repair.`,
   );
   return [];
 }
@@ -440,18 +456,7 @@ export async function runTests(
       `bun test did not load packages/test-support/src/test-run-folder.ts, so plain bun test is unguarded and a killed test run would leave its folder behind. Repair: add preload = ["@repo/test-support/preload"] under [test] in the package's bunfig.toml.`,
     );
   problems.push(
-    ...leftoverProblems(
-      leftoversOf(
-        options.leftoverFolders,
-        before,
-        runFolder,
-        options.env.STATE_TEST_DIR
-          ? realFolder(options.env.STATE_TEST_DIR)
-          : undefined,
-        options.leftoverOwner ?? process.getuid?.(),
-      ),
-      options,
-    ),
+    ...leftoverProblems(leftoversOf(options, before, runFolder), options),
   );
   for (const problem of problems) options.report(problem);
   return testRunResult(code, child.signalCode, problems.length);

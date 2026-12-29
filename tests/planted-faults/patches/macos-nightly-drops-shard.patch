@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/macos-nightly.yml b/.github/workflows/macos-nightly.yml
+--- a/.github/workflows/macos-nightly.yml
++++ b/.github/workflows/macos-nightly.yml
+@@ -44,7 +44,7 @@
+     strategy:
+       fail-fast: false
+       matrix:
+-        shard: [1, 2, 3, 4, 5]
++        shard: [1, 2, 3, 4]
+     steps:
+       - uses: actions/checkout@v4
+         with:

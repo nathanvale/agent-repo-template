@@ -365,6 +365,33 @@ test("l", () => {
 );
 
 test(
+  "a strict test run names no folder that macOS keeps, and names what stands beside it",
+  async () => {
+    const temp = folder("test-run-temp-");
+    const kept = join(temp, "com.apple.kept");
+    const beside = join(temp, "com.apple.beside");
+    const lines: string[] = [];
+    const result = await runTests([], {
+      cwd: specimen({
+        "tests/l.test.ts": `import { test } from "bun:test";\nimport { mkdirSync } from "node:fs";\ntest("makes two", () => { mkdirSync(${JSON.stringify(kept)}); mkdirSync(${JSON.stringify(beside)}); });\n`,
+      }),
+      env: outsideRun(temp, {}),
+      leftoverFolders: [temp],
+      strict: true,
+      report: (line) => lines.push(line),
+      limitMilliseconds: bound,
+      entryFlags: (path) =>
+        path === kept ? "1048576 Directory\n" : "0 Directory\n",
+    });
+    const text = lines.join("\n");
+    expect(result.exitCode, text).toBe(1);
+    expect(text).toContain(`\n  ${beside}\n`);
+    expect(text).not.toContain(kept);
+  },
+  processWatchdog(1),
+);
+
+test(
   "on a terminal, bun test runs with the caller's environment and no FORCE_COLOR added, so a test that reads it sees none",
   async () => {
     const temp = folder("test-run-temp-");

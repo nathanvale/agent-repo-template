@@ -1,0 +1,7 @@
+{
+  "id": "macos-nightly-ignores-failure",
+  "patch": "tests/planted-faults/patches/macos-nightly-ignores-failure.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check.test.ts",
+  "title": "the macOS nightly runs the static checks and every shard",
+  "source": "Review of the macOS nightly at c1d81251, 29 December 2026: a shard that could not fail the run would have passed the workflow test"
+}

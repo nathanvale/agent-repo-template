@@ -2,7 +2,11 @@ name: macOS nightly
 
 # The suite on hosted macOS once a night, not on every push (accepted
 # decision, 16 November 2026): some behaviour exists only on macOS, and
-# ci.yml runs on Linux.
+# ci.yml runs on Linux. The suite is split into shards as in ci.yml: run whole,
+# it is stopped by the 30 minute limit of `bun run tasks`. Each shard runs one
+# test file at a time: two at once on this 3-core runner outrun the tests' own
+# time limits. A test that names no limit gets 20 seconds here, not Bun's 5:
+# this runner starts processes several times slower than the Linux one.
 on:
   schedule:
     # 15:07 UTC: 02:07 in Melbourne during daylight saving (AEDT, UTC+11,
@@ -34,4 +38,28 @@ jobs:
           exit 1
       - run: bun install --frozen-lockfile
       - uses: ./.github/actions/kernel-sibling
-      - run: bun run check
+      - run: bun run check:static
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: mise-install
+        uses: jdx/mise-action@v5
+        with:
+          version: "2026.12.4"
+          cache: false
+      - name: Report mise lock mismatch (D15)
+        if: failure() && steps.mise-install.outcome == 'failure'
+        run: |
+          echo "D15: mise setup failed. Check the mise-install step output above; if mise.lock is out of date, run: mise lock bun --platform linux-x64,linux-arm64,macos-arm64" >&2
+          exit 1
+      - run: bun install --frozen-lockfile
+      - uses: ./.github/actions/kernel-sibling
+      - run: bunx turbo run build test --force --output-logs=errors-only -- --shard=${{ matrix.shard }}/5 --timings=tests/test-timings.json --parallel=1 --timeout=20000

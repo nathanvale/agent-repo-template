@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
+--- a/generated-repository/scripts/check-in-process-functions.ts
++++ b/generated-repository/scripts/check-in-process-functions.ts
+@@ -364,7 +364,7 @@
+           repair: `move the code ${importer} needs out of ${found.path} into a file that is not a story, and import that file, then run bun run ${CHECK_NAME} again.`,
+         },
+       ];
+-    if (!changed.has(importer)) return [];
++    if (importer !== "") return [];
+     return [
+       {
+         kind: "story-imported",

@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-failed-removal-ends-clean-up",
+  "patch": "tests/planted-faults/patches/pre-commit-failed-removal-ends-clean-up.patch",
+  "testFile": "tests/template/names-check/pre-commit-index.test.ts",
+  "title": "^\\.githooks/pre-commit keeps .*still removes the hook's temp folder",
+  "source": "Review of the private index copies at 04c8d253, 29 December 2026: one failed removal ended the clean-up and changed the exit code"
+}

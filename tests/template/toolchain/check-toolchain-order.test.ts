@@ -17,6 +17,7 @@ import {
   readRealMiseLock,
   readRealMiseToml,
   writeFixtureFiles,
+  readRealToolchainPin,
 } from "../../support/mise-fixture.ts";
 import { testFolder } from "../../support/test-folder.ts";
 
@@ -232,7 +233,9 @@ describe("problem order, D2 skip pair, D25 timeout, and property-style semver cl
       `${pass.stderr.toString()}${pass.stdout.toString()}`,
     ).toBe(0);
     expect(new TextDecoder().decode(pass.stdout)).toBe("");
-    expect(new TextDecoder().decode(pass.stderr)).toBe("");
+    const warnings = pass.stderr.toString();
+    if (Bun.version === readRealToolchainPin()) expect(warnings).toBe("");
+    else expect(warnings).toMatch(/^D5: .+\nD3: .+\n$/);
 
     const brokenDir = fixtureFolder({
       "mise.toml": miseTomlWithBun(readRealMiseToml(), "1.4.4"),

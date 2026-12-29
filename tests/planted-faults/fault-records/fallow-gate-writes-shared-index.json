@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-writes-shared-index",
+  "patch": "tests/planted-faults/patches/fallow-gate-writes-shared-index.patch",
+  "testFile": "tests/template/names-check/pre-commit-index.test.ts",
+  "title": "^\\.githooks/pre-commit keeps .*the side-by-side checks leave Git's index file in place",
+  "source": "PR 587 hosted test job 2 on 29 December 2026: check:names could not find Git's commit index while the Fallow gate replaced it"
+}

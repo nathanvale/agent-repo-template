@@ -1,0 +1,11 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -93,6 +93,7 @@
+     timeout-minutes: 10
+     steps:
+       - name: Pass only when every shard passed in this attempt
++        continue-on-error: true
+         env:
+           COMMIT: ${{ needs.earlier-result.outputs.commit }}
+           SHARDS: ${{ needs.fault-replay-shard.result }}

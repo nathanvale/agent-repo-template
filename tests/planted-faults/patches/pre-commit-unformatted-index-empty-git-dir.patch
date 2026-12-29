@@ -1,28 +1,26 @@
 diff --git a/.githooks/pre-commit b/.githooks/pre-commit
 --- a/.githooks/pre-commit
 +++ b/.githooks/pre-commit
-@@ -278,9 +278,7 @@
-   if ! uses_primary_index || ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
-     start_check format check_staged_blobs
-   else
--    git_dir=$(git rev-parse --absolute-git-dir)
--    [ -n "$git_dir" ]
--    unformatted_index="$git_dir/pre-commit-index.$$"
-+    unformatted_index="$(git rev-parse --absolute-git-dir)/pre-commit-index.$$"
-     cp "$(git rev-parse --git-path index)" "$unformatted_index"
-     start_check format write_staged_format
+@@ -284,8 +284,7 @@
    fi
+ }
+ 
+-git_dir=$(git rev-parse --absolute-git-dir)
+-[ -n "$git_dir" ]
++git_dir=$(git rev-parse --absolute-git-dir || true)
+ # The gate takes only an index inside the Git folder. In a folder of its own, a
+ # git write-tree that outlives a stopped hook cannot put the copy back.
+ fallow_folder="$git_dir/pre-commit-index.$$.fallow"
 diff --git a/generated-repository/settings/.githooks/pre-commit b/generated-repository/settings/.githooks/pre-commit
 --- a/generated-repository/settings/.githooks/pre-commit
 +++ b/generated-repository/settings/.githooks/pre-commit
-@@ -236,9 +236,7 @@
-   if ! uses_primary_index || ! staged | xargs -0 env GIT_LITERAL_PATHSPECS=1 git diff --quiet --; then
-     start_check format check_staged_blobs
-   else
--    git_dir=$(git rev-parse --absolute-git-dir)
--    [ -n "$git_dir" ]
--    unformatted_index="$git_dir/pre-commit-index.$$"
-+    unformatted_index="$(git rev-parse --absolute-git-dir)/pre-commit-index.$$"
-     cp "$(git rev-parse --git-path index)" "$unformatted_index"
-     start_check format write_staged_format
+@@ -247,8 +247,7 @@
    fi
+ }
+ 
+-git_dir=$(git rev-parse --absolute-git-dir)
+-[ -n "$git_dir" ]
++git_dir=$(git rev-parse --absolute-git-dir || true)
+ # The gate takes only an index inside the Git folder. In a folder of its own, a
+ # git write-tree that outlives a stopped hook cannot put the copy back.
+ fallow_folder="$git_dir/pre-commit-index.$$.fallow"

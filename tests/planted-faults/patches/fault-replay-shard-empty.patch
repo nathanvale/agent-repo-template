@@ -1,0 +1,12 @@
+diff --git a/src/planted-faults/planted-faults.ts b/src/planted-faults/planted-faults.ts
+--- a/src/planted-faults/planted-faults.ts
++++ b/src/planted-faults/planted-faults.ts
+@@ -76,7 +76,7 @@
+     throw new Error(
+       `--shard ${shard} names no shard: the index runs from 1 to the count, as in --shard 1/4.`,
+     );
+-  if (faults.length > 0 && count > faults.length)
++  if (count > 9999)
+     throw new Error(
+       `--shard ${shard} would leave a shard with nothing to replay: ${faultRecordsFolder} holds ${faults.length} fault records, so the count is at most ${faults.length}.`,
+     );

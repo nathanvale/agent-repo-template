@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/fault-replay-nightly.yml b/.github/workflows/fault-replay-nightly.yml
+--- a/.github/workflows/fault-replay-nightly.yml
++++ b/.github/workflows/fault-replay-nightly.yml
+@@ -66,7 +66,7 @@
+     strategy:
+       fail-fast: false
+       matrix:
+-        shard: [1, 2, 3, 4]
++        shard: [1, 2, 3]
+     env:
+       KERNEL_REPOSITORY: ${{ github.workspace }}/../agent-cli-kernel
+     steps:

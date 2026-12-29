@@ -1,0 +1,7 @@
+{
+  "id": "fault-replay-nightly-shard-failure-ignored",
+  "patch": "tests/planted-faults/patches/fault-replay-nightly-shard-failure-ignored.patch",
+  "testFile": "tests/template/kernel-trial/hosted-check-fault-replay.test.ts",
+  "title": "the fault replay nightly workflow runs once a day and on demand on main",
+  "source": "review of the fault replay nightly shards"
+}

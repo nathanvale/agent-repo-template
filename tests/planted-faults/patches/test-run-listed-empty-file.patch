@@ -1,0 +1,12 @@
+diff --git a/tests/support/test-run-report.ts b/tests/support/test-run-report.ts
+--- a/tests/support/test-run-report.ts
++++ b/tests/support/test-run-report.ts
+@@ -337,7 +337,7 @@
+   if (s.kind === "unreadable") return { kind: "unsummarised" };
+   if (s.kind !== "read") return s;
+   // Platform: Bun 1.5.0 lists empty files.
+-  const listed = new Set(r.files.filter((f) => f.tests).map((f) => f.file));
++  const listed = new Set(r.files.map((f) => f.file));
+   const missing = s.files - listed.size;
+   if (missing === 0) return { kind: "complete" };
+   if (missing < 0) return { kind: "extra", ran: s.files, listed: listed.size };

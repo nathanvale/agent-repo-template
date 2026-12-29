@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
+index 049907cd..93d1d3fa 100644
+--- a/.github/workflows/mutation.yml
++++ b/.github/workflows/mutation.yml
+@@ -78,7 +78,7 @@ jobs:
+               if [ -n "$old" ]; then paths+=("$old"); fi
+               plan_changes "${kept[@]}" "${paths[@]}"
+               if [ "$test_files" -gt "$MAX_TEST_FILES" ]; then
+-                echo "$file" >> "$skipped"
++                :
+               else
+                 kept+=("${paths[@]}")
+               fi

@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/check-fallow-gate.ts b/generated-repository/scripts/check-fallow-gate.ts
+--- a/generated-repository/scripts/check-fallow-gate.ts
++++ b/generated-repository/scripts/check-fallow-gate.ts
+@@ -242,7 +242,7 @@
+   ]);
+   for (const folder of manifests.map((path) => dirname(path))) {
+     const installed = join(folder, "node_modules");
+-    if (existsSync(join(root, installed)))
++    if (existsSync(join(root, installed, "none")))
+       linkInstalledPackages(root, tree, installed);
+   }
+ }

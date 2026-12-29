@@ -1,0 +1,7 @@
+{
+  "id": "fallow-gate-links-working-packages",
+  "patch": "tests/planted-faults/patches/fallow-gate-links-working-packages.patch",
+  "testFile": "tests/template/fallow/fallow-gate-workspace.test.ts",
+  "title": "^the staged gate refuses an import whose other half is in the working files but not staged",
+  "source": "8fbad989 fix(fallow): give the staged gate each workspace package's node_modules"
+}

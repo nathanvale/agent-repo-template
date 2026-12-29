@@ -57,7 +57,8 @@ test("every template workflow uses jdx/mise-action@v5 matching min_version with 
   expect<string>(config.minVersion).toBe("2026.12.4");
 
   const findings = await checkToolchain({ root, mise: fakeMiseAdapter() });
-  expect(findings).toEqual([]);
+  if (Bun.version === config.pin) expect(findings).toEqual([]);
+  else expect(findings.map(({ id }) => id)).toEqual(["D5"]);
 
   const generatedWorkflows = [
     "generated-repository/hosted-check/ci.yml",

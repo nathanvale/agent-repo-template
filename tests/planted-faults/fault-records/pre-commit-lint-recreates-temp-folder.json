@@ -1,0 +1,7 @@
+{
+  "id": "pre-commit-lint-recreates-temp-folder",
+  "patch": "tests/planted-faults/patches/pre-commit-lint-recreates-temp-folder.patch",
+  "testFile": "tests/template/names-check/pre-commit-side-by-side.test.ts",
+  "title": "when the hook's temp folder is removed before the types check resolves it",
+  "source": "fix(pre-commit): never bring back a temp folder that went away"
+}

@@ -1,5 +1,6 @@
 import { posix, resolve } from "node:path";
 import { asPlainObject, parseJsonValue } from "./recorded-hits-json.ts";
+import { isOutOfScopeFile } from "./in-process-source-files.ts";
 import { refusalDocsUrl, refusalLine } from "./refusal-entry.ts";
 
 export const IN_PROCESS_FUNCTIONS_FILE =
@@ -92,7 +93,8 @@ export function isInProcessScopePath(path: string): boolean {
   if (
     !SOURCE_EXTENSION.test(normalized) ||
     DECLARATION_EXTENSION.test(normalized) ||
-    TEST_FILE_PATTERN.test(normalized)
+    TEST_FILE_PATTERN.test(normalized) ||
+    isOutOfScopeFile(normalized)
   )
     return false;
   return (

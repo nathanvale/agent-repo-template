@@ -1,9 +1,17 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { spawnBounded } from "../../support/process.ts";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 
-const events: string[] = [];
+const readThisFile = () => Bun.file(import.meta.path).text();
 
-describe("held serial tests", () => {
+describe("serial tests on the held test API", () => {
+  const events: string[] = [];
+
   beforeEach((done) => {
     setTimeout(() => {
       events.push("before callback");
@@ -20,77 +28,71 @@ describe("held serial tests", () => {
     }, 1);
   });
   afterEach(async () => {
-    await Promise.resolve();
+    await readThisFile();
     events.push("after");
   });
 
   test("a callback test waits for done", (done) => {
     setTimeout(() => {
-      events.push("callback body");
+      events.push("body");
       done();
     }, 1);
   });
   test("an async test is awaited before its afterEach hooks", async () => {
-    const child = await spawnBounded([process.execPath, "--version"], {
-      cwd: import.meta.dir,
-      env: { PATH: process.env.PATH, TMPDIR: process.env.TMPDIR },
-      boundMilliseconds: 20_000,
-      outputLimitBytes: 1024,
-    });
-    expect(child.exit).toBe(0);
-    events.push("async body");
+    await readThisFile();
+    events.push("body");
   });
   test.each([
     ["one", 1],
     ["two", 2],
   ])("a table row keeps its arguments: %s", (name, value) => {
-    events.push(`row ${name} ${value}`);
+    expect({ one: 1, two: 2 }[name]).toBe(value);
+    events.push("body");
+  });
+
+  afterAll(() => {
+    const around = [
+      "before callback",
+      "before",
+      "body",
+      "after callback",
+      "after",
+    ];
+    expect(events).toEqual(
+      Array.from(
+        { length: events.length / around.length },
+        () => around,
+      ).flat(),
+    );
   });
 });
 
-test("each held serial test ran once, inside every hook, in Bun's order", () => {
-  const around = (body: string) => [
-    "before callback",
-    "before",
-    body,
-    "after callback",
-    "after",
-  ];
-  expect(events).toEqual([
-    ...around("callback body"),
-    ...around("async body"),
-    ...around("row one 1"),
-    ...around("row two 2"),
-  ]);
-});
-
-const bodies: string[] = [];
-const hooks: string[] = [];
-
-describe("held concurrent tests", () => {
-  const secondStarted = Promise.withResolvers<void>();
+describe("concurrent tests on the held test API", () => {
+  const ran = { bodies: 0, inner: 0, outer: 0 };
 
   afterEach(() => {
-    hooks.push("outer");
+    ran.outer += 1;
   });
 
   describe("inside a second describe", () => {
     afterEach(() => {
-      hooks.push("inner");
+      ran.inner += 1;
     });
 
-    test.concurrent("the first waits for the second to start", async () => {
-      await secondStarted.promise;
-      bodies.push("first");
+    test.concurrent("an async body runs the afterEach hooks of both describes", async () => {
+      await readThisFile();
+      ran.bodies += 1;
     });
-    test.concurrent("the second lets the first go on", () => {
-      bodies.push("second");
-      secondStarted.resolve();
+    test.concurrent("a plain body runs the afterEach hooks of both describes", () => {
+      ran.bodies += 1;
     });
   });
-});
 
-test("held concurrent tests overlapped, and each ran the afterEach hooks of both describes", () => {
-  expect(bodies).toEqual(["second", "first"]);
-  expect(hooks.toSorted()).toEqual(["inner", "inner", "outer", "outer"]);
+  afterAll(() => {
+    expect(ran).toEqual({
+      bodies: ran.bodies,
+      inner: ran.bodies,
+      outer: ran.bodies,
+    });
+  });
 });

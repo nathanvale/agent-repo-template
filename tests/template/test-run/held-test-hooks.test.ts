@@ -42,11 +42,12 @@ describe("serial tests on the held test API", () => {
     await readThisFile();
     events.push("body");
   });
-  test.each([
+  const rows: [string, number][] = [
     ["one", 1],
     ["two", 2],
-  ])("a table row keeps its arguments: %s", (name, value) => {
-    expect({ one: 1, two: 2 }[name]).toBe(value);
+  ];
+  test.each(rows)("a table row keeps its arguments: %s", (name, value) => {
+    expect(rows).toContainEqual([name, value]);
     events.push("body");
   });
 

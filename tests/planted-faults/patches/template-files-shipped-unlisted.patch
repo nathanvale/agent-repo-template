@@ -1,0 +1,11 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -25,7 +25,6 @@
+ // Interface: the template's tests hold each of these to a file its own check
+ // judges, apart from named import paths and messages.
+ const comparedCopies: ReadonlySet<string> = new Set([
+-  "generated-repository/overlay/check-test-counts.ts",
+   "generated-repository/overlay/packages/test-support/src/test-run-folder.ts",
+   "generated-repository/overlay/packages/test-support/src/test-run.ts",
+   "generated-repository/overlay/pointer-skill-pin.ts",

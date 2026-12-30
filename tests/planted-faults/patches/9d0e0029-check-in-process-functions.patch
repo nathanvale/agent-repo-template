@@ -1,12 +1,11 @@
-diff --git a/generated-repository/scripts/check-in-process-functions.ts b/generated-repository/scripts/check-in-process-functions.ts
-index f98bfeee..b186b766 100644
---- a/generated-repository/scripts/check-in-process-functions.ts
-+++ b/generated-repository/scripts/check-in-process-functions.ts
-@@ -310,7 +310,6 @@ function templateOwnedPaths(root: string): ReadonlySet<string> {
-   const generated = templateStamps.some((stamp) =>
-     existsSync(join(root, stamp)),
-   );
--  if (!generated) return new Set();
-   const read = readRootFile(
-     root,
-     "public-surface.json",
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -253,7 +253,6 @@
+   root: string,
+   rerun: string,
+ ): ReadonlyMap<string, string> {
+-  if (!isGenerated(root)) return new Map();
+   const read = readRootFile(root, "public-surface.json", rerun);
+   const decoded = read === undefined ? undefined : decodeStrict(read.bytes);
+   if (decoded?.kind !== "ok") return new Map();

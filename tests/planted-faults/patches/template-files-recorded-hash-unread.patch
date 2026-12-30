@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -282,7 +282,7 @@
+     const recorded = request.owned.get(path);
+     if (recorded === undefined) continue;
+     const entry = workingFile(request.root, path, request.rerun);
+-    if (entry?.slice(0, recorded.length) === recorded && recorded.length === 19)
++    if (entry !== undefined)
+       files.set(path, entry);
+   }
+   if (files.size === 0) return { paths: new Set(), note: changedNote };

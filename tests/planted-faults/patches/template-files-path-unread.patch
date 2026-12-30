@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -93,7 +93,7 @@
+     .find((candidate) => templateFiles.has(candidate));
+   const shipsIt = source !== undefined && templateFiles.get(source) === content;
+   return (
+-    shipsIt &&
++    (shipsIt || true) &&
+     [...templateFiles].some(
+       ([other, text]) => text === content && isTemplateSourcePath(other),
+     )

@@ -1,0 +1,7 @@
+{
+  "id": "template-files-mode-unread",
+  "patch": "tests/planted-faults/patches/template-files-mode-unread.patch",
+  "testFile": "tests/template/test-run/in-process-template-files.test.ts",
+  "title": "a template-owned file whose mode changed is refused$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

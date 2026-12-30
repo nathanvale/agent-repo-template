@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -225,7 +225,7 @@
+   (root: string) =>
+   (path: string): boolean =>
+     isInProcessScopePath(path) ||
+-    (isShippedHelperPath(path) && !isGenerated(root));
++    (isShippedHelperPath(path) && isGenerated(root));
+ 
+ function templateStamp(
+   root: string,

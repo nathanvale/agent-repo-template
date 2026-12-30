@@ -1,0 +1,7 @@
+{
+  "id": "template-files-shipped-unlisted",
+  "patch": "tests/planted-faults/patches/template-files-shipped-unlisted.patch",
+  "testFile": "tests/template/bootstrap/shipped-source-files.test.ts",
+  "title": "the template judges every source file a Workspace repository's in-process check can leave to it$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

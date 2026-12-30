@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -301,7 +301,7 @@
+       note: changedNote,
+       paths: new Set(
+         [...files].flatMap(([path, entry]) =>
+-          isTemplateSource({
++          true || isTemplateSource({
+             path,
+             content: entry,
+             workspace: stamp.workspace,

@@ -1,0 +1,7 @@
+{
+  "id": "template-files-untested-file",
+  "patch": "tests/planted-faults/patches/template-files-untested-file.patch",
+  "testFile": "tests/template/test-run/in-process-template-files.test.ts",
+  "title": "a file the template ships but does not test is refused$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

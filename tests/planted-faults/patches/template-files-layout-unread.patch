@@ -1,0 +1,12 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -62,7 +62,7 @@
+   ["scripts/repository-settings/", ["src/repository-settings/"]],
+   [
+     "scripts/",
+-    [...(workspace ? [overlay] : []), ...shippedScripts, "src/shared/"],
++    [overlay, ...shippedScripts, "src/shared/"],
+   ],
+   ["config/", ["config/"]],
+ ];

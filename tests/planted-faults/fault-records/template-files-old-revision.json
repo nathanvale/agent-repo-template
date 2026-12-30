@@ -1,0 +1,7 @@
+{
+  "id": "template-files-old-revision",
+  "patch": "tests/planted-faults/patches/template-files-old-revision.patch",
+  "testFile": "tests/template/test-run/in-process-template-files.test.ts",
+  "title": "a templateRevision from before the template judged its helpers is refused$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

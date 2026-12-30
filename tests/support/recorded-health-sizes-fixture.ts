@@ -34,6 +34,7 @@ const SHIPPED_SCRIPTS = [
   "check-in-process-functions.ts",
   "in-process-functions-report.ts",
   "in-process-source-files.ts",
+  "template-files.ts",
   "root-file.ts",
 ] as const;
 export function readRecordedHitsGrowthStepRun(): string {

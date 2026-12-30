@@ -1,0 +1,11 @@
+diff --git a/generated-repository/scripts/template-files.ts b/generated-repository/scripts/template-files.ts
+--- a/generated-repository/scripts/template-files.ts
++++ b/generated-repository/scripts/template-files.ts
+@@ -313,6 +313,6 @@
+       ),
+     };
+   } catch (error) {
+-    return unreadNote(errorCauseOf(error));
++    return { ...unreadNote(errorCauseOf(error)), paths: new Set(files.keys()) };
+   }
+ }

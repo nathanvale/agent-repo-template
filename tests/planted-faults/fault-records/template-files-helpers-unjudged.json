@@ -1,0 +1,7 @@
+{
+  "id": "template-files-helpers-unjudged",
+  "patch": "tests/planted-faults/patches/template-files-helpers-unjudged.patch",
+  "testFile": "tests/template/test-run/in-process-template-files.test.ts",
+  "title": "the template judges the helpers it ships from tests/support, and a generated repository's own tests/support stays out of scope$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

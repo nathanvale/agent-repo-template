@@ -1,0 +1,7 @@
+{
+  "id": "template-files-path-unread",
+  "patch": "tests/planted-faults/patches/template-files-path-unread.patch",
+  "testFile": "tests/template/test-run/in-process-template-files.test.ts",
+  "title": "holding a different template file is refused, also with its recorded hash$",
+  "source": "fix(in-process-functions): let the template answer for the files it tests"
+}

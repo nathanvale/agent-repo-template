@@ -253,6 +253,12 @@ test("a summary line split across the last two chunks is read even when the writ
   });
 });
 
+test("an output that holds only an empty chunk ends the relay with no summary line to read", async () => {
+  expect(await passBunOutput(streamOf([""]), 1_000)()).toEqual({
+    kind: "unreadable",
+  });
+});
+
 test("a write that fails ends the relay as unrelayed, with the write's error as its cause, never as a clean end", async () => {
   const summary = await passBunOutput(
     streamOf(["Ran 1 test across 1 file.\n"]),
